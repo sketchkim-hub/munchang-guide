@@ -27,7 +27,7 @@
       itemType: '물품 종류', qty: '수량·박스 수', weight: '무게 구간',
       service: '구분', intercity: '시외 택배', sameday: '대전 시내 무료 당일배송',
       date: '희망일', note: '요청사항', notePh: '없으면 비워 두세요',
-      consent: '개인정보 수집·이용에 동의합니다 (필수). 수집 항목은 보내는·받는 사람의 이름, 연락처, 주소, 점포명, 물품 정보입니다. 목적은 택배 접수와 배송 연락입니다. Firebase를 연결하면 관리자 로그인으로만 목록을 봅니다. 연결하지 않으면 이 기기에만 저장되고, 카카오톡·문자로 보낸 내용은 그 앱에 남습니다.',
+      consent: '[필수] 개인정보 수집·이용에 동의합니다.',
       submit: '신청 내용 저장', estimate: '예상 요금',
       boxFeeNote: '예상 요금은 박스(상자)에 포장된 물품·시외 택배 기준입니다.',
       resultTitle: '신청 내용을 정리했습니다.',
@@ -64,7 +64,7 @@
       itemType: 'Item', qty: 'Boxes', weight: 'Weight',
       service: 'Service', intercity: 'Out-of-town parcel', sameday: 'Free same-day delivery in Daejeon',
       date: 'Date wanted', note: 'Note', notePh: 'Optional',
-      consent: 'I agree to the collection of personal information (required). We collect the sender and recipient name, phone, address, shop name, and item details to receive the parcel and contact you about delivery. With Firebase, only a signed-in admin can open the list. Without it, the list stays on this device, and anything you send in KakaoTalk or SMS stays in that app.',
+      consent: '[Required] I agree to the collection and use of my personal information.',
       submit: 'Save request', estimate: 'Estimated fee',
       boxFeeNote: 'The estimate is for items packed in a box, on the out-of-town rate.',
       resultTitle: 'Your request is ready.',
@@ -328,6 +328,24 @@
     for (const b of bytes) s += alphabet[b % alphabet.length];
     return 'MC-' + day + '-' + s;
   }
+  function createdDate(a) {
+    const c = a && a.createdAt;
+    if (c && typeof c.toDate === 'function') return c.toDate();
+    if (c && typeof c.seconds === 'number') return new Date(c.seconds * 1000);
+    return null;
+  }
+  function createdText(a) {
+    const dt = createdDate(a);
+    if (dt) return seoulStamp(dt);
+    return String((a && a.createdAt) || '');
+  }
+  function createdKey(a) {
+    const dt = createdDate(a);
+    if (dt) return dt.getTime();
+    const s = String((a && a.createdAt) || '');
+    const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(s);
+    return m ? Date.parse(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':00+09:00') : 0;
+  }
   function serviceLabel(service, lang) {
     return t(lang, service === 'sameday' ? 'svcSame' : 'svcInter');
   }
@@ -339,7 +357,7 @@
     const lines = [
       en ? '[Munchang Market parcel request]' : '[문창시장 택배 신청]',
       (en ? 'No. ' : '접수번호 ') + app.id,
-      (en ? 'Time: ' : '접수시각 ') + app.createdAt,
+      (en ? 'Time: ' : '접수시각 ') + createdText(app),
       (en ? 'Service: ' : '구분: ') + serviceLabel(app.service, lang),
       (en ? 'From: ' : '보내는 사람: ') + app.senderName + ' / ' + app.senderPhone + (app.shopName ? ' / ' + app.shopName : ''),
       (en ? 'To: ' : '받는 사람: ') + app.recipientName + ' / ' + app.recipientPhone,
@@ -433,7 +451,7 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }
   function appRow(a) {
-    return [a.id, a.createdAt, statusLabel(a.status, 'ko'), a.senderName, a.senderPhone, a.shopName || '',
+    return [a.id, createdText(a), statusLabel(a.status, 'ko'), a.senderName, a.senderPhone, a.shopName || '',
       a.recipientName, a.recipientPhone, a.address, a.itemType, a.qty, a.weightLabel,
       serviceLabel(a.service, 'ko'), a.estimateText, a.date, a.note || ''];
   }
@@ -483,7 +501,7 @@
   root.MParcel = {
     PH, KEYS, APP_FIELDS, STATUS, DEFAULT_RATES, t, esc, toMin, clock, won, blank, merge, fillConfirmed, inheritedSameDay, loc,
     weightLabel, estimate, nextDepartureLine, cutoffWarning, todayKey, phoneOk, validate, seoulStamp, newId,
-    serviceLabel, statusLabel, requestText, pickApp, guideHTML, rateTableHTML, toCSV, toXLS, loadJSON, saveJSON,
+    serviceLabel, statusLabel, createdText, createdKey, requestText, pickApp, guideHTML, rateTableHTML, toCSV, toXLS, loadJSON, saveJSON,
     allowSubmit, firebaseReady
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

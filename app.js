@@ -51,25 +51,13 @@ function refreshGuide() {
   const g = document.getElementById('parcelGuide');
   if (g) g.innerHTML = html;
   document.querySelectorAll('.parcel-live').forEach(el => { el.innerHTML = html; });
-  const sel = document.querySelector('#parcelForm select[name="weight"]');
-  if (sel) {
-    const cur = sel.value;
-    const opts = P.rates.map(r => `<option value="${r.max_kg}">${esc(MParcel.weightLabel(P, r.max_kg, lang))}</option>`).join('')
-      + `<option value="over">${esc(MParcel.weightLabel(P, 'over', lang))}</option>`;
-    sel.innerHTML = `<option value="">${lang === 'en' ? 'Select' : '선택'}</option>` + opts;
-    if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
-  }
-  updateEstimate();
 }
 function showParcel(focusForm) {
-  if (focusForm) add(`<p>${esc(MParcel.t(lang, 'opened'))}</p><div class="btns">${btn('parcel', MParcel.t(lang, 'seeGuide'))}${btn('home', L().home)}</div>`);
-  else add(`<div class="parcel-live">${guideNode()}</div><div class="btns">${btn('parcel_apply', MParcel.t(lang, 'apply'))}${btn('contact', T(item('contact').label))}${btn('home', L().home)}${btn('report', L().report)}</div>`);
+  if (focusForm) { location.href = parcelUrl(); return; }
+  add(`<div class="parcel-live">${guideNode()}</div><div class="btns">${btn('parcel_apply', MParcel.t(lang, 'apply'))}${btn('contact', T(item('contact').label))}${btn('home', L().home)}${btn('report', L().report)}</div>`);
   setTab('parcel');
-  const el = document.getElementById(focusForm ? 'apply' : 'parcel');
-  if (el) {
-    if (focusForm) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    else el.scrollTop = 0;
-  }
+  const el = document.getElementById('parcel');
+  if (el) el.scrollTop = 0;
 }
 function show(id) {
   if (id == 'home') return greet();
@@ -99,170 +87,14 @@ function renderQuick() { $('#quick').innerHTML = D.items.filter(i => i.quick).ma
 function renderTl() {
   $('#tl').innerHTML = `<h2>${L().tlHead}</h2>` + D.timeline.map(e => `<div class="ev${e.disputed ? ' dis' : ''}"><div class="y">${esc(e.year)}</div><div>${esc(lang == 'en' ? e.text.en : e.text.ko)}</div><div class="s">${L().src}: ${esc(e.source)} ${e.disputed ? `<span class="flag">${L().disputed}</span>` : ''}</div></div>`).join('') + `<p class="s">${Object.entries(D.sources).map(([k, v]) => esc(k + ': ' + v)).join('<br>')}</p>`;
 }
-function formHTML() {
-  const shops = P.shops.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-  const weights = P.rates.map(r => `<option value="${r.max_kg}">${esc(MParcel.weightLabel(P, r.max_kg, lang))}</option>`).join('')
-    + `<option value="over">${esc(MParcel.weightLabel(P, 'over', lang))}</option>`;
-  const today = MParcel.todayKey(seoulNow());
-  const en = lang === 'en';
-  return `<form id="parcelForm" novalidate>
-    <h2 id="apply">${esc(MParcel.t(lang, 'apply'))}</h2>
-    <p class="boxnote">${esc(MParcel.t(lang, 'boxFeeNote'))}</p>
-    <fieldset><legend>${esc(MParcel.t(lang, 'from'))}</legend>
-      <div class="row2">
-        <label class="fld">${esc(MParcel.t(lang, 'senderName'))}<input name="senderName" maxlength="80" autocomplete="name"></label>
-        <label class="fld">${esc(MParcel.t(lang, 'senderPhone'))}<input name="senderPhone" maxlength="20" inputmode="tel" autocomplete="tel"></label>
-      </div>
-      <label class="fld">${esc(MParcel.t(lang, 'shop'))}<select name="shop"><option value="">${esc(MParcel.t(lang, 'shopNone'))}</option>${shops}<option value="__other">${esc(MParcel.t(lang, 'shopOther'))}</option></select></label>
-      <label class="fld" id="shopCustomWrap" hidden>${esc(MParcel.t(lang, 'shopCustom'))}<input name="shopCustom" maxlength="80"></label>
-      <p class="s">${esc(MParcel.t(lang, 'shopHint'))}</p>
-    </fieldset>
-    <fieldset><legend>${esc(MParcel.t(lang, 'to'))}</legend>
-      <div class="row2">
-        <label class="fld">${esc(MParcel.t(lang, 'recvName'))}<input name="recipientName" maxlength="80" autocomplete="name"></label>
-        <label class="fld">${esc(MParcel.t(lang, 'recvPhone'))}<input name="recipientPhone" maxlength="20" inputmode="tel" autocomplete="tel"></label>
-      </div>
-      <label class="fld">${esc(MParcel.t(lang, 'address'))}<textarea name="address" maxlength="300" rows="2" autocomplete="street-address"></textarea></label>
-    </fieldset>
-    <label class="fld">${esc(MParcel.t(lang, 'itemType'))}<input name="itemType" maxlength="120"></label>
-    <div class="row2">
-      <label class="fld">${esc(MParcel.t(lang, 'qty'))}<input name="qty" type="number" min="1" max="999" inputmode="numeric" value="1"></label>
-      <label class="fld">${esc(MParcel.t(lang, 'weight'))}<select name="weight"><option value="">${en ? 'Select' : '선택'}</option>${weights}</select></label>
-    </div>
-    <input type="hidden" name="service" value="intercity">
-    <label class="fld">${esc(MParcel.t(lang, 'date'))}<input name="date" type="date" min="${today}"></label>
-    <label class="fld">${esc(MParcel.t(lang, 'note'))}<textarea name="note" maxlength="500" rows="2" placeholder="${esc(MParcel.t(lang, 'notePh'))}"></textarea></label>
-    <p id="estimate" class="est">${esc(MParcel.t(lang, 'estimate'))}: —</p>
-    <p id="cutoffWarn" class="warn"></p>
-    <label class="check"><input type="checkbox" name="consent"> ${esc(MParcel.t(lang, 'consent'))}</label>
-    <p id="formErr" class="err" role="alert"></p>
-    <button class="primary" type="submit">${esc(MParcel.t(lang, 'submit'))}</button>
-  </form>`;
-}
+function parcelUrl() { return 'parcel.html' + (lang === 'en' ? '?lang=en' : ''); }
 function renderParcel() {
   $('#parcel').innerHTML = `<div id="parcelGuide">${guideNode()}</div>
-    <div class="btns"><button type="button" class="primary" data-act="goto-form">${esc(MParcel.t(lang, 'apply'))}</button></div>
-    <div id="parcelResult" hidden></div>${formHTML()}`;
-}
-function updateEstimate() {
-  const form = document.getElementById('parcelForm');
-  if (!form) return;
-  const fd = new FormData(form);
-  const service = fd.get('service') || 'intercity';
-  const weightId = String(fd.get('weight') || '');
-  const est = document.getElementById('estimate');
-  const warn = document.getElementById('cutoffWarn');
-  if (est) est.textContent = MParcel.t(lang, 'estimate') + ': ' + (weightId ? MParcel.estimate(P, service, weightId, lang).text : '—');
-  if (warn) warn.textContent = MParcel.cutoffWarning(P, lang, seoulNow(), service, String(fd.get('date') || ''));
-}
-function syncShop() {
-  const form = document.getElementById('parcelForm');
-  const wrap = document.getElementById('shopCustomWrap');
-  if (form && wrap) wrap.hidden = form.shop.value !== '__other';
-}
-function showResult(where, text) {
-  const box = document.getElementById('parcelResult');
-  if (!box) return;
-  const msg = where === 'cloud' ? MParcel.t(lang, 'resultCloud') : where === 'local' ? MParcel.t(lang, 'resultLocal') : MParcel.t(lang, 'resultCopy');
-  box.hidden = false;
-  box.innerHTML = `<p><b>${esc(MParcel.t(lang, 'resultTitle'))}</b></p><p>${esc(msg)}</p>
-    <textarea id="reqText" readonly></textarea>
-    <div class="btns">
-      <button type="button" data-act="copy">${esc(MParcel.t(lang, 'copy'))}</button>
-      <button type="button" data-act="share">${esc(MParcel.t(lang, 'share'))}</button>
-      <a class="sms" data-act="sms">${esc(MParcel.t(lang, 'sms'))}</a>
-    </div><p id="copyMsg" class="s"></p>`;
-  document.getElementById('reqText').value = text;
-  const sms = box.querySelector('[data-act="sms"]');
-  const phone = (P.contact_phone || '').replace(/[^\d+]/g, '');
-  const body = encodeURIComponent(text);
-  sms.href = (phone ? 'sms:' + phone + '?&body=' : 'sms:?&body=') + body;
-  box.scrollIntoView({ block: 'start' });
-}
-async function saveApp(app) {
-  const c = await cloud();
-  if (c) {
-    try {
-      await c.fs.setDoc(c.fs.doc(c.db, 'applications', app.id), MParcel.pickApp(app));
-      return 'cloud';
-    } catch (e) {
-      console.error('parcel save', e && e.code, e && e.message);
-    }
-  }
-  const list = MParcel.loadJSON(MParcel.KEYS.apps, []);
-  const apps = Array.isArray(list) ? list : [];
-  apps.push(app);
-  return MParcel.saveJSON(MParcel.KEYS.apps, apps.slice(-500)) ? 'local' : 'copy';
-}
-async function submitParcel(form) {
-  const fd = new FormData(form);
-  const shopSel = String(fd.get('shop') || '');
-  const input = {
-    senderName: String(fd.get('senderName') || '').trim(),
-    senderPhone: String(fd.get('senderPhone') || '').trim(),
-    shopName: shopSel === '__other' ? String(fd.get('shopCustom') || '').trim() : shopSel,
-    recipientName: String(fd.get('recipientName') || '').trim(),
-    recipientPhone: String(fd.get('recipientPhone') || '').trim(),
-    address: String(fd.get('address') || '').trim(),
-    itemType: String(fd.get('itemType') || '').trim(),
-    qty: Number(fd.get('qty')),
-    weightId: String(fd.get('weight') || ''),
-    service: String(fd.get('service') || ''),
-    date: String(fd.get('date') || ''),
-    note: String(fd.get('note') || '').trim(),
-    consent: !!(form.consent && form.consent.checked)
-  };
-  const errors = MParcel.validate(input);
-  const errEl = document.getElementById('formErr');
-  if (errors.length) {
-    const rest = errors.filter(e => e !== 'consent');
-    const msg = !rest.length ? MParcel.t(lang, 'errConsent')
-      : rest.every(e => /Phone/.test(e)) ? MParcel.t(lang, 'errPhone')
-      : rest.length === 1 && rest[0] === 'qty' ? MParcel.t(lang, 'errQty')
-      : MParcel.t(lang, 'errRequired');
-    if (errEl) errEl.textContent = msg;
-    const name = errors[0] === 'weightId' ? 'weight' : errors[0];
-    const el = form.querySelector('[name="' + name + '"]');
-    if (el && el.focus) el.focus();
-    return;
-  }
-  if (!MParcel.allowSubmit()) {
-    if (errEl) errEl.textContent = MParcel.t(lang, 'errLimit');
-    return;
-  }
-  const button = form.querySelector('[type="submit"]');
-  if (button) button.disabled = true;
-  try {
-    const est = MParcel.estimate(P, input.service, input.weightId, lang);
-    const app = MParcel.pickApp({
-      id: MParcel.newId(),
-      createdAt: MParcel.seoulStamp(new Date()),
-      ...input,
-      weightLabel: MParcel.weightLabel(P, input.weightId, lang),
-      estimateText: est.text,
-      status: 'received',
-      lang: lang === 'en' ? 'en' : 'ko',
-      consent: true
-    });
-    const where = await saveApp(app);
-    showResult(where, MParcel.requestText(app, P, lang));
-    form.reset();
-    const inter = form.querySelector('input[value="intercity"]');
-    if (inter) inter.checked = true;
-    syncShop();
-    updateEstimate();
-    if (errEl) errEl.textContent = '';
-  } finally {
-    if (button) button.disabled = false;
-  }
+    <div class="btns"><a class="primary btnlink" id="apply" href="${parcelUrl()}">📦 ${esc(MParcel.t(lang, 'apply'))}</a></div>
+    <p class="s">${lang === 'en' ? 'Opens the request page. You can apply without signing in.' : '신청 페이지가 열려요. 로그인 없이도 신청할 수 있어요.'}</p>`;
 }
 async function handleAct(el) {
-  if (el.dataset.act === 'goto-form') {
-    setTab('parcel');
-    const f = document.getElementById('apply');
-    if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
-  }
+  if (el.dataset.act === 'goto-form') { location.href = parcelUrl(); return; }
   const ta = document.getElementById('reqText');
   const text = ta ? ta.value : '';
   const say = m => { const n = document.getElementById('copyMsg'); if (n) n.textContent = m; };
@@ -313,15 +145,6 @@ document.addEventListener('click', e => {
   const l = e.target.closest('[data-lang]');
   if (l) { lang = l.dataset.lang; applyLang(); $('#chat').innerHTML = ''; greet(); }
 });
-document.addEventListener('change', e => {
-  if (e.target.closest && e.target.closest('#parcelForm')) {
-    if (e.target.name === 'shop') syncShop();
-    updateEstimate();
-  }
-});
-document.addEventListener('submit', e => {
-  if (e.target.id === 'parcelForm') { e.preventDefault(); submitParcel(e.target); }
-});
 $('#tabChat').onclick = () => setTab('chat');
 $('#tabParcel').onclick = () => setTab('parcel');
 $('#tabTl').onclick = () => setTab('tl');
@@ -332,6 +155,7 @@ window.addEventListener('storage', e => {
     refreshGuide();
   }
 });
+try { localStorage.removeItem(MParcel.KEYS.apps); } catch (e) { /* 예전 버전이 이 기기에 남긴 신청서(개인정보) 삭제 */ }
 fetch('data.json').then(r => r.json()).then(async d => {
   D = d;
   P = MParcel.merge(d.parcel_info, MParcel.loadJSON(MParcel.KEYS.settings, null));
