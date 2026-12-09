@@ -61,3 +61,25 @@ footer a.adminlink{color:#ffd54a;font-weight:700}
 pre{white-space:pre-wrap;word-break:break-word;background:#fff;padding:8px;border-radius:8px;font-size:13px}
 #quick button{min-height:48px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e8a317;outline-offset:1px}
+
+/* 손님용 신청 페이지 (parcel.html) */
+.backlink{margin:0 0 6px}.backlink a{color:#8a3b12;font-weight:700}
+.acct{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fff;border:1px solid #e8dccd;border-radius:12px;padding:8px 10px;margin:6px 0 10px;font-size:16px}
+.acct span{flex:1 1 100%}
+.acct button,.done .btns button,#loginForm .btns button,#signupForm .btns button{font-size:16px;padding:7px 12px;border-radius:20px;border:1px solid #8a3b12;background:#fff;color:#8a3b12}
+button.primary.big,#loginForm button.primary,#signupForm button.primary{width:100%;font-size:19px;padding:12px;border-radius:12px;margin-top:8px}
+.btns button.primary{background:#8a3b12;color:#fff}
+a.btnlink{display:inline-block;text-decoration:none;font-size:18px;padding:10px 16px;border-radius:12px;background:#8a3b12;color:#fff;font-weight:700}
+.privacy{background:#fff;border:1px solid #e8dccd;border-radius:12px;padding:8px 10px;font-size:15px;margin:10px 0 4px}
+.privacy ul{margin:4px 0 0;padding-left:18px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.code{font-size:30px;font-weight:900;letter-spacing:1px;color:#8a3b12;background:#fff;border:2px dashed #8a3b12;border-radius:12px;padding:10px;text-align:center;margin:4px 0 10px;user-select:all}
+.done h2{color:#1f6f3a}
+.okmsg{background:#e7f6ec;border:1px solid #9bd3ad;border-radius:12px;padding:8px 10px;font-weight:700}
+.guidebox{margin:14px 0;background:#fff;border:1px solid #e8dccd;border-radius:12px;padding:8px 10px}
+.guidebox summary{font-weight:800;cursor:pointer}
+.appcard.mine header{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.st{border-radius:8px;padding:1px 8px;font-size:15px;font-weight:700;background:#eee}
+.st-received{background:#fde68a}.st-shipped{background:#bfdbfe}.st-done{background:#bbf7d0}.st-cancelled{background:#e5e7eb;color:#555}
+.appcard header{background:none;color:inherit;position:static;padding:0;display:block}
+.appcard.mine header{display:flex}

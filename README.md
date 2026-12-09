@@ -61,3 +61,12 @@ index.html · style.css · app.js(로직) · parcel.js(택배 공통) · admin.h
 8. 관리자 계정을 만든 뒤 `admin.html`에서 그 이메일과 비밀번호로 로그인합니다. 안내 저장은 손님 화면에 반영되고, 신청 목록·상태 변경·CSV·엑셀 내려받기가 기기와 상관없이 됩니다.
 
 `settings/parcel` 문서가 없으면 안내와 요금표는 `data.json`의 기본값을 그대로 보여 줍니다. 손님 신청은 `applications`에 저장되고, 목록은 로그인한 관리자만 봅니다.
+
+## 손님 택배 신청 페이지와 보안 (2026-12-08)
+- 손님용 신청 주소: https://sketchkim-hub.github.io/munchang-guide/parcel.html (영어: `?lang=en`)
+  - 비회원 신청 가능: 접수번호만 화면에 보여 주고, 온라인 재조회는 막혀 있음(개인정보 보호).
+  - 회원(이메일 가입·로그인): `#signup`, `#login`, `#my`(내 신청 내역·상태).
+- 관리자 판정: `firestore.rules`의 관리자 UID 목록 또는 Firestore `admins/{UID}` 문서(콘솔에서만 추가). 로그인만으로는 관리자가 아님.
+  관리 화면은 로그인 직후 권한을 먼저 확인하고, 관리자가 아니면 데이터를 불러오지 않고 로그아웃함.
+- 규칙 테스트: `cd tests && npm install && npm test` (Java 21 필요, Firestore 에뮬레이터 사용).
+- 신청서 개인정보는 localStorage·콘솔 로그에 남기지 않음. 예전 버전이 기기에 남긴 신청서(`munchang.parcel.apps.v1`)는 손님 화면을 열면 지움.

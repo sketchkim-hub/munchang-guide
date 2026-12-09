@@ -1,12 +1,16 @@
 'use strict';
 let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko';
-let base = null, P = null, fb = null, user = null, cloudApps = [], filter = 'all', authKnown = false;
+let base = null, P = null, fb = null, user = null, cloudApps = [], filter = 'all', authKnown = false, adminOk = false, denied = false;
+const EMU = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('emu');
 const $ = s => document.querySelector(s);
 const A = {
   ko: {
     title: '택배 관리', back: '안내 화면',
     warn: '이 비밀번호는 서버가 확인하지 않습니다. 이 브라우저에만 걸리고, 개발자 도구로 우회할 수 있습니다. 신청서(이름·전화·주소)는 이 기기에 남으며 다른 휴대폰 관리 화면에는 보이지 않습니다. 손님 전체에 안내를 반영하고 신청을 한곳에서 보려면 Firebase가 필요합니다. 관리자 비밀번호는 GitHub에 올리지 마세요.',
-    warnOn: 'Firebase가 연결되었습니다. 안내 저장과 신청 목록은 로그인한 관리자만 바꿉니다. apiKey는 사이트에 공개되는 값입니다. Firestore 규칙을 게시하지 않으면 이름·전화·주소가 공개될 수 있습니다.',
+    warnOn: 'Firebase가 연결되었습니다. 안내 저장과 신청 목록은 관리자로 등록된 계정만 보고 바꿉니다. 손님 회원 계정으로는 이 화면이 열리지 않습니다. apiKey는 사이트에 공개되는 값이고, 개인정보는 Firestore 규칙이 지킵니다.',
+    noPerm: '이 계정은 관리자 권한이 없습니다. 자동으로 로그아웃했습니다. 관리자 계정으로 다시 로그인해 주세요.',
+    checkFail: '관리자 권한을 확인하지 못했습니다. 인터넷 연결을 확인하고 다시 로그인해 주세요.',
+    badLogin: '이메일 또는 비밀번호가 맞지 않습니다.',
     passSet: '이 브라우저용 관리 비밀번호', pass1: '비밀번호 (8자 이상)', pass2: '비밀번호 다시',
     passSave: '비밀번호 저장', passEnter: '관리 비밀번호', passGo: '들어가기',
     passShort: '8자 이상으로 정해 주세요.', passMismatch: '두 비밀번호가 다릅니다.', passBad: '비밀번호가 맞지 않습니다.',
@@ -17,7 +21,7 @@ const A = {
     steps: [
       'Firebase 콘솔(https://console.firebase.google.com)에서 프로젝트를 만듭니다.',
       'Build → Authentication → Sign-in method에서 이메일/비밀번호를 켭니다.',
-      'Authentication → Users → 사용자 추가에서 관리자 이메일과 비밀번호를 만듭니다. 이 비밀번호는 저장소에 넣지 마세요.',
+      'Authentication → Users → 사용자 추가에서 관리자 이메일과 비밀번호를 만듭니다. 이 비밀번호는 저장소에 넣지 마세요. 관리자를 더 두려면 그 사용자의 UID로 Firestore에 admins/{UID} 문서를 콘솔에서 만듭니다.',
       'Build → Firestore Database → 데이터베이스 만들기를 프로덕션 모드로 합니다. 위치는 asia-northeast3(서울)을 권합니다.',
       'Firestore → 규칙에 아래 규칙을 붙여넣고 게시합니다. 규칙을 게시하기 전에 웹 설정을 연결하면 신청서의 개인정보가 공개될 수 있습니다.',
       '프로젝트 설정 → 일반 → 웹 앱을 추가하고, firebaseConfig를 firebase-config.js의 window.FIREBASE_CONFIG에 넣은 뒤 저장소를 푸시합니다.',
@@ -45,7 +49,10 @@ const A = {
   en: {
     title: 'Parcel admin', back: 'Guide',
     warn: 'This password is not checked by a server. It only locks this browser and can be bypassed with developer tools. Names, phones, and addresses stay on this device and do not show on another phone. Publishing the guide to every visitor and sharing the request list needs Firebase. Do not put the admin password in GitHub.',
-    warnOn: 'Firebase is connected. Only a signed-in admin can change the guide or read requests. The apiKey is public on the site. If you do not publish the Firestore rules, names, phones, and addresses can be public.',
+    warnOn: 'Firebase is connected. Only accounts registered as admins can read requests or change the guide. Customer accounts cannot open this screen. The apiKey is public; personal data is protected by the Firestore rules.',
+    noPerm: 'This account has no admin permission. You have been signed out. Sign in with an admin account.',
+    checkFail: 'Could not check admin permission. Check your connection and sign in again.',
+    badLogin: 'Wrong email or password.',
     passSet: 'Admin password for this browser', pass1: 'Password (8+ characters)', pass2: 'Repeat password',
     passSave: 'Save password', passEnter: 'Admin password', passGo: 'Enter',
     passShort: 'Use at least 8 characters.', passMismatch: 'The passwords do not match.', passBad: 'Wrong password.',
@@ -126,7 +133,7 @@ function passForm(mode) {
     </form>${set ? '' : `<p><button type="button" id="forgot">${esc(t('forgot'))}</button></p>`}`);
 }
 function loginForm() {
-  return gate(`<h2>${esc(t('login'))}</h2><form id="loginForm">
+  return gate(`<h2>${esc(t('login'))}</h2>${denied ? `<p class="err" role="alert">${esc(t(denied === 'fail' ? 'checkFail' : 'noPerm'))}</p>` : ''}<form id="loginForm">
     <label class="fld">${esc(t('email'))}<input id="email" type="email" autocomplete="username"></label>
     <label class="fld">${esc(t('password'))}<input id="pw1" type="password" autocomplete="current-password"></label>
     <p id="gateErr" class="err"></p>
@@ -167,7 +174,7 @@ function settingsHTML() {
 }
 function appCard(a) {
   const opts = MParcel.STATUS.map(s => `<option value="${s}"${a.status === s ? ' selected' : ''}>${esc(MParcel.statusLabel(s, lang))}</option>`).join('');
-  return `<article class="appcard"><header><b>${esc(a.id)}</b> <span class="s">${esc(a.createdAt || '')}</span> <span class="flag">${esc(a._src === 'cloud' ? t('cloudTag') : t('localTag'))}</span></header>
+  return `<article class="appcard"><header><b>${esc(a.id)}</b> <span class="s">${esc(MParcel.createdText(a))}</span> <span class="flag">${esc(a._src === 'cloud' ? t('cloudTag') : t('localTag'))}</span></header>
     <p>${esc(a.senderName)} ${esc(a.senderPhone)}${a.shopName ? ' · ' + esc(a.shopName) : ''}<br>→ ${esc(a.recipientName)} ${esc(a.recipientPhone)}<br>${esc(a.address)}</p>
     <p>${esc(MParcel.serviceLabel(a.service, lang))} · ${esc(a.itemType)} · ${esc(a.qty)} · ${esc(a.weightLabel)}<br>${esc(a.estimateText)}<br>${esc(a.date)} ${a.note ? '· ' + esc(a.note) : ''}</p>
     <label class="fld">${esc(lang === 'en' ? 'Status' : '상태')}<select data-status data-id="${esc(a.id)}" data-src="${a._src === 'cloud' ? 'cloud' : 'local'}">${opts}</select></label>
@@ -184,10 +191,10 @@ function appsHTML() {
 }
 function allApps(ignoreFilter) {
   const map = new Map();
-  const local = MParcel.loadJSON(MParcel.KEYS.apps, []);
+  const local = MParcel.firebaseReady() ? [] : MParcel.loadJSON(MParcel.KEYS.apps, []);
   (Array.isArray(local) ? local : []).forEach(a => { if (a && a.id) map.set(a.id, { ...a, _src: 'local' }); });
   cloudApps.forEach(a => { if (a && a.id) map.set(a.id, { ...a, _src: 'cloud' }); });
-  let list = [...map.values()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  let list = [...map.values()].sort((a, b) => MParcel.createdKey(b) - MParcel.createdKey(a));
   if (!ignoreFilter && filter !== 'all') list = list.filter(a => a.status === filter);
   return list;
 }
@@ -213,6 +220,7 @@ function render() {
   if (MParcel.firebaseReady()) {
     if (!authKnown) return paint(loading() + setupBox());
     if (!user) return paint(loginForm());
+    if (!adminOk) return paint(loading());
     return paint(mainHTML());
   }
   const auth = MParcel.loadJSON(MParcel.KEYS.auth, null);
@@ -260,7 +268,7 @@ async function saveSettings() {
   try {
     P = collect();
     const localOk = MParcel.saveJSON(MParcel.KEYS.settings, P);
-    if (fb && user) {
+    if (fb && user && adminOk) {
       await fb.fs.setDoc(fb.fs.doc(fb.db, 'settings', 'parcel'), P);
       if (msg) msg.textContent = t('savedCloud');
       return;
@@ -335,35 +343,64 @@ async function doPass(e) {
 async function doLogin() {
   const err = document.getElementById('gateErr');
   try {
+    denied = false;
     await fb.au.signInWithEmailAndPassword(fb.auth, val('email').trim(), val('pw1'));
   } catch (e) {
-    if (err) err.textContent = e && e.message ? e.message : t('passBad');
+    if (err) err.textContent = /too-many/.test((e && e.code) || '') ? (lang === 'en' ? 'Too many tries. Wait a moment.' : '시도가 많았습니다. 잠시 뒤 다시 해 주세요.') : t('badLogin');
   }
 }
 async function doLogout() {
   sessionStorage.removeItem(MParcel.KEYS.session);
   if (fb && user) { try { await fb.au.signOut(fb.auth); } catch (e) {} }
   user = null;
+  adminOk = false;
+  stopListen();
   render();
 }
-let listening = false;
+// 로그인만으로는 관리자가 아닙니다. 관리자만 통과하는 목록 조회(규칙이 판정)를 먼저 해 보고,
+// 막히면 데이터를 불러오지 않고 로그아웃합니다.
+async function verifyAdmin(u) {
+  const { fs, db } = fb;
+  try {
+    await fs.getDocs(fs.query(fs.collection(db, 'applications'), fs.limit(1)));
+    if (!user || user.uid !== u.uid) return;
+    adminOk = true;
+    denied = false;
+    listen();
+  } catch (e) {
+    adminOk = false;
+    denied = e && e.code === 'permission-denied' ? 'perm' : 'fail';
+    stopListen();
+    try { await fb.au.signOut(fb.auth); } catch (x) {}
+    user = null;
+    render();
+  }
+}
+let listening = false, unsubs = [];
+function stopListen() {
+  unsubs.forEach(f => { try { f(); } catch (e) {} });
+  unsubs = [];
+  listening = false;
+  cloudApps = [];
+}
 function listen() {
   if (listening) return;
   listening = true;
   const { fs, db } = fb;
+  if (!adminOk) { listening = false; return; }
   let opened = false;
-  fs.onSnapshot(fs.doc(db, 'settings', 'parcel'), snap => {
+  unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'parcel'), snap => {
     const editing = document.getElementById('settingsForm');
     if (snap.exists() && !editing) P = MParcel.merge(base, snap.data());
     if (!opened) { opened = true; render(); }
-  }, () => { if (!opened) { opened = true; render(); } });
-  fs.onSnapshot(fs.query(fs.collection(db, 'applications'), fs.limit(300)), snap => {
+  }, () => { if (!opened) { opened = true; render(); } }));
+  unsubs.push(fs.onSnapshot(fs.query(fs.collection(db, 'applications'), fs.limit(500)), snap => {
     cloudApps = snap.docs.map(d => d.data());
     renderApps();
   }, err => {
     const el = document.getElementById('appsErr');
-    if (el) el.textContent = err.message || String(err);
-  });
+    if (el) el.textContent = lang === 'en' ? 'Could not load requests.' : '신청 목록을 불러오지 못했습니다.';
+  }));
 }
 document.addEventListener('click', async e => {
   const langBtn = e.target.closest('.langs [data-lang]');
@@ -416,11 +453,14 @@ async function bootFirebase() {
     const au = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
     const app = appMod.initializeApp(window.FIREBASE_CONFIG);
     fb = { db: fs.getFirestore(app), auth: au.getAuth(app), fs, au };
+    if (EMU) { fs.connectFirestoreEmulator(fb.db, '127.0.0.1', 8080); au.connectAuthEmulator(fb.auth, 'http://127.0.0.1:9099', { disableWarnings: true }); }
     au.onAuthStateChanged(fb.auth, u => {
       user = u;
       authKnown = true;
-      if (u) listen();
-      else render();
+      adminOk = false;
+      stopListen();
+      render();
+      if (u) verifyAdmin(u);
     });
   } catch (e) {
     authKnown = true;
