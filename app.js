@@ -31,8 +31,19 @@ function add(html, who = 'bot') {
   d.className = 'msg ' + who;
   d.innerHTML = html;
   $('#chat').append(d);
-  d.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (who !== 'me') scrollToAnswerTop(d);
   return d;
+}
+// 새 안내 답변이 추가되면 채팅 영역 안에서 그 답변(바로 위에 내 질문이 있으면 그 질문)의 맨 위가 보이도록 스크롤한다.
+// scrollIntoView는 아이폰 사파리에서 바깥 화면까지 함께 움직여 답변 끝부분이 보이는 문제가 있어 #chat의 scrollTop만 직접 옮긴다.
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function scrollToAnswerTop(el) {
+  const chat = $('#chat');
+  if (!chat || !el || chat.hidden) return;
+  const prev = el.previousElementSibling;
+  const target = prev && prev.classList.contains('me') ? prev : el;
+  const top = target.getBoundingClientRect().top - chat.getBoundingClientRect().top - chat.clientTop + chat.scrollTop - 4;
+  chat.scrollTo({ top: Math.max(0, top), behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
 function btn(id, label) { return `<button type="button" data-go="${id}">${esc(label)}</button>`; }
 function item(id) { return D.items.find(i => i.id == id); }
