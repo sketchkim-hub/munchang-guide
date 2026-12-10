@@ -12,3 +12,4 @@
 .gbtn.gsoon{background:#eee;color:#666;border-color:#ccc;cursor:default}
 .msg .gnote{font-size:15px;color:#666}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:480px){.gamecard .gicon{flex-basis:60px;width:60px;height:60px}.gbtn{font-size:16px;padding:8px 10px}}
