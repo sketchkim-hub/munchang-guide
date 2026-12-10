@@ -70,3 +70,19 @@ index.html · style.css · app.js(로직) · parcel.js(택배 공통) · admin.h
   관리 화면은 로그인 직후 권한을 먼저 확인하고, 관리자가 아니면 데이터를 불러오지 않고 로그아웃함.
 - 규칙 테스트: `cd tests && npm install && npm test` (Java 21 필요, Firestore 에뮬레이터 사용).
 - 신청서 개인정보는 localStorage·콘솔 로그에 남기지 않음. 예전 버전이 기기에 남긴 신청서(`munchang.parcel.apps.v1`)는 손님 화면을 열면 지움.
+
+## 점포·상품과 상인 계정 (2026-12-10, PR 검토 중)
+- 관리자 화면(admin.html) 로그인 후 탭: 📦 택배 / 🏪 점포·상품 / 🙋 상인 승인.
+  - 점포: 이름·업종·위치·영업시간·가게 전화(공개, 선택)·소개, **점포 동의**와 **챗봇 공개** 스위치(동의 없이는 공개 불가).
+  - 🔒 인터뷰 메모(날짜·담당자·연락처·내용)는 `stores/{id}/private/notes`에 따로 저장, 관리자만 읽음.
+  - 상품: 사진, 이름, 종류, 가격(숫자, 비우면 ‘가격 문의’), 단위, 설명, 판매 중/품절, 손님 질문·답(최대 8개).
+- 상인 화면: [merchant.html](merchant.html) — 이메일 가입 → ‘승인 대기’ → 관리자가 전화 확인 후 점포에 연결해 승인 → 자기 점포 상품 사진·가격·품절·질문만 고침. 공개 여부·동의·다른 점포는 못 고침.
+- 챗봇: 빠른 메뉴 「🏪 점포·상품」, 그리고 질문에 상품 이름·종류·손님 질문이 맞으면 상품 카드(사진·가격·점포)와 그 답을 보여 줌. 공개 점포가 없으면 ‘준비 중’.
+- 사진: Spark 요금제라 Storage 없이 휴대폰에서 가로·세로 최대 800px JPEG로 줄여 `stores/{id}/photos/{상품id}` 문서에 저장(규칙 한도 35만 자 ≈ 260KB, 앱은 30만 자 이하로 줄임).
+- Firestore 구조
+  - `stores/{storeId}`: name, category, location, description, storePhone, hours, consent, published, updatedAt, updatedBy
+  - `stores/{storeId}/products/{productId}`: name, type, price(정수|null), priceNote, description, consumerQA[{q,a}], available, hasPhoto, sort, updatedAt, updatedBy
+  - `stores/{storeId}/photos/{productId}`: data(data:image/jpeg;base64,…), updatedAt, updatedBy
+  - `stores/{storeId}/private/notes`: interviewNotes, interviewDate, contactName, contactPhone (관리자만)
+  - `merchants/{uid}`: name, storeName, phone, status(pending|approved|rejected), storeId(관리자만), createdAt, updatedAt, reviewedAt
+- 테스트: `cd tests && npm test` (규칙 129건), 화면 E2E: `cp ../firestore.rules firestore.rules.copy && firebase emulators:exec --only firestore,auth --project demo-munchang "bash e2e_stores.sh"` (에뮬레이터 전용, 가짜 데이터).

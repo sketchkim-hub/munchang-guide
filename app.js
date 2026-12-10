@@ -76,6 +76,8 @@ function show(id) {
   if (id == 'map') { window.open(D.meta.map_url, '_blank'); return; }
   if (id == 'report') return add(fmtLine(L().reportMsg));
   if (id == 'parcel' || id == 'parcel_apply') return showParcel(id == 'parcel_apply');
+  if (id == 'stores') return showStores();
+  if (id.startsWith('store:')) return showStore(id.slice(6));
   const it = item(id); if (!it) return;
   const lines = lang == 'ko' || lang == 'en' ? T(it.answer) : it.answer.ko;
   const pre = (lang == 'zh' || lang == 'ja') ? fmtLine(T(D.greeting)) : '';
@@ -92,9 +94,138 @@ function answer(q) {
     if (n > sc) { sc = n; best = it; }
   }
   if (/연표|timeline/.test(s)) return show('timeline');
+  if (/점포|가게|상점|상품|파는|팔아|판매|얼마|가격|살 수|사려|사고 싶|구매|있어요\?|있나요|shop|store|price|buy/.test(s) || !best) {
+    return catalogAnswer(q, best, sc);
+  }
   best ? show(best.id) : add(fmtLine(T(D.fallback)) + `<div class="btns">${btn('contact', T(item('contact').label))}</div>`);
 }
-function renderQuick() { $('#quick').innerHTML = D.items.filter(i => i.quick).map(i => `<button type="button" data-go="${i.id}">${i.icon}<br>${esc(T(i.label))}</button>`).join(''); }
+
+// ---------- 점포·상품 (Firestore stores 컬렉션, 공개+동의한 점포만 읽힘) ----------
+const SL = () => lang == 'en' ? {
+  quick: 'Shops', loading: 'Loading shops…', none: 'Shop and product information is being prepared (coming soon). Please ask the merchants association (042-272-8903).',
+  head: 'Shops in the guide', pick: 'Tap a shop to see its products.', noProducts: 'No products listed yet.', sold: 'Sold out', ask: 'Ask for price',
+  more: 'Other products here', all: 'All shops', note: 'Information comes from each shop. Prices can change.', notFound: 'I could not find a matching product.', fail: 'Could not load shop information. Please try again later.', hours: 'Hours', where: 'Location', tel: 'Phone'
+} : {
+  quick: '점포·상품', loading: '점포 정보를 불러오는 중…', none: '점포·상품 정보는 준비 중이에요. 궁금한 점은 상인회(042-272-8903)에 물어봐 주세요.',
+  head: '안내 중인 점포', pick: '점포를 누르면 상품을 볼 수 있어요.', noProducts: '아직 올라온 상품이 없어요.', sold: '품절', ask: '가격 문의',
+  more: '이 점포 다른 상품', all: '점포 전체 보기', note: '정보는 각 점포가 알려 준 내용이에요. 가격은 바뀔 수 있어요.', notFound: '찾는 상품을 못 찾았어요.', fail: '점포 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.', hours: '영업시간', where: '위치', tel: '전화'
+};
+let catalogP = null, catalogAt = 0;
+function loadCatalog() {
+  if (catalogP && Date.now() - catalogAt < 10 * 60 * 1000) return catalogP;
+  catalogAt = Date.now();
+  catalogP = (async () => {
+    const c = await cloud();
+    if (!c) return { stores: [], products: [] };
+    const { fs, db } = c;
+    const ss = await fs.getDocs(fs.query(fs.collection(db, 'stores'), fs.where('published', '==', true), fs.where('consent', '==', true)));
+    const stores = ss.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+    const lists = await Promise.all(stores.map(s => fs.getDocs(fs.collection(db, 'stores', s.id, 'products')).then(r => r.docs.map(d => ({ id: d.id, storeId: s.id, storeName: s.name, ...d.data() }))).catch(() => [])));
+    const products = lists.flat().sort((a, b) => (a.sort || 0) - (b.sort || 0));
+    return { stores, products };
+  })();
+  catalogP.catch(() => { catalogP = null; });
+  return catalogP;
+}
+const won = n => Number(n).toLocaleString('ko-KR') + (lang == 'en' ? ' won' : '원');
+function priceLine(p) { return (p.price == null ? SL().ask : won(p.price)) + (p.priceNote ? ' (' + p.priceNote + ')' : ''); }
+function productHTML(p, qa) {
+  return '<div class="prod">' + (p.hasPhoto ? '<img class="prodimg" data-photo="' + esc(p.storeId) + '/' + esc(p.id) + '" alt="' + esc(p.name) + '" hidden>' : '')
+    + '<p><b>' + esc(p.name) + '</b>' + (p.available === false ? ' <span class="flag">' + SL().sold + '</span>' : '') + '<br>'
+    + '<span class="price">' + esc(priceLine(p)) + '</span> · ' + esc(p.storeName) + (p.type ? ' · ' + esc(p.type) : '') + '</p>'
+    + (p.description ? '<p class="s">' + esc(p.description) + '</p>' : '')
+    + (qa ? '<p class="qa"><b>Q. ' + esc(qa.q) + '</b><br>A. ' + esc(qa.a) + '</p>' : '') + '</div>';
+}
+async function fillPhotos(el) {
+  const c = await cloud();
+  if (!c || !el) return;
+  el.querySelectorAll('img[data-photo]').forEach(async img => {
+    const [sid, pid] = img.dataset.photo.split('/');
+    try {
+      const s = await c.fs.getDoc(c.fs.doc(c.db, 'stores', sid, 'photos', pid));
+      const u = s.exists() ? s.data().data : '';
+      if (typeof u == 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u)) { img.src = u; img.hidden = false; }
+    } catch (e) { /* 사진 없이 보여 준다 */ }
+  });
+}
+function storeBtn(s) { return '<button type="button" data-go="store:' + esc(s.id) + '">' + esc(s.name) + '</button>'; }
+async function withCatalog(fn) {
+  const wait = add('<p class="s">' + esc(SL().loading) + '</p>');
+  let cat;
+  try { cat = await loadCatalog(); } catch (e) { wait.remove(); return add(fmtLine(SL().fail) + '<div class="btns">' + btn('home', L().home) + '</div>'); }
+  wait.remove();
+  if (!cat.stores.length) return add(fmtLine(SL().none) + '<div class="btns">' + btn('contact', T(item('contact').label)) + btn('home', L().home) + '</div>');
+  return fn(cat);
+}
+function showStores() {
+  return withCatalog(cat => {
+    const groups = {};
+    cat.stores.forEach(s => { (groups[s.category || ''] = groups[s.category || ''] || []).push(s); });
+    const body = Object.entries(groups).map(([g, list]) => (g ? '<p><b>' + esc(g) + '</b></p>' : '') + '<div class="btns">' + list.map(storeBtn).join('') + '</div>').join('');
+    add('<p><b>🏪 ' + esc(SL().head) + ' (' + cat.stores.length + ')</b></p><p class="s">' + esc(SL().pick) + '</p>' + body + '<p class="s">' + esc(SL().note) + '</p><div class="btns">' + btn('home', L().home) + '</div>');
+  });
+}
+function showStore(id) {
+  return withCatalog(cat => {
+    const s = cat.stores.find(x => x.id == id);
+    if (!s) return showStores();
+    const ps = cat.products.filter(p => p.storeId == id);
+    const info = [s.location && SL().where + ': ' + s.location, s.hours && SL().hours + ': ' + s.hours].filter(Boolean).map(x => '<p class="s">' + esc(x) + '</p>').join('')
+      + (s.storePhone ? '<p class="s">' + SL().tel + ': <a class="tel" href="tel:' + esc(s.storePhone.replace(/[^0-9+]/g, '')) + '">' + esc(s.storePhone) + '</a></p>' : '');
+    const d = add('<p><b>🏪 ' + esc(s.name) + '</b>' + (s.category ? ' <span class="s">' + esc(s.category) + '</span>' : '') + '</p>' + (s.description ? '<p>' + esc(s.description) + '</p>' : '') + info
+      + (ps.length ? ps.map(p => productHTML(p)).join('') : '<p class="s">' + esc(SL().noProducts) + '</p>')
+      + '<p class="s">' + esc(SL().note) + '</p><div class="btns">' + btn('stores', SL().all) + btn('home', L().home) + '</div>');
+    fillPhotos(d);
+  });
+}
+// 질문 글자를 낱말로 나누고 흔한 조사·어미를 떼어 낸다
+function words(s) {
+  return String(s).toLowerCase().split(/[^0-9a-z가-힣]+/).map(w => w.length <= 2 ? w : w.replace(/(이에요|예요|인가요|있어요|있나요|나요|해요|은|는|이|가|을|를|에|에서|도|요|의|로|으로|랑|하고|만)$/, '')).filter(w => w.length >= 2);
+}
+function matchCatalog(q, cat) {
+  const s = q.toLowerCase(), ws = words(q);
+  const hits = cat.products.map(p => {
+    let sc = 0, qa = null, qaSc = 0;
+    const name = String(p.name || '').toLowerCase(), type = String(p.type || '').toLowerCase(), store = String(p.storeName || '').toLowerCase();
+    if (name && s.includes(name)) sc += 10 + name.length;
+    else ws.forEach(w => { if (name.includes(w)) sc += 4; });
+    if (type && (s.includes(type) || ws.some(w => type.includes(w)))) sc += 3;
+    if (store && s.includes(store)) sc += 5;
+    (p.consumerQA || []).forEach(x => {
+      const qw = words(x.q);
+      const n = ws.filter(w => qw.some(v => v.includes(w) || w.includes(v))).length;
+      if (n > qaSc) { qaSc = n; qa = x; }
+    });
+    if (qaSc >= 1 && sc > 0) sc += qaSc * 3; else if (qaSc >= 2) sc += qaSc * 2; else qa = sc > 0 && qaSc ? qa : null;
+    return { p, sc, qa: qaSc >= 1 ? qa : null };
+  }).filter(h => h.sc >= 4).sort((a, b) => b.sc - a.sc);
+  const storeHit = cat.stores.find(st => st.name && s.includes(String(st.name).toLowerCase()));
+  return { hits, storeHit };
+}
+async function catalogAnswer(q, best, sc) {
+  let cat = null;
+  try { cat = await loadCatalog(); } catch (e) { cat = null; }
+  const m = cat && cat.stores.length ? matchCatalog(q, cat) : { hits: [], storeHit: null };
+  const top = m.hits[0];
+  // 기존 안내(주차 등)가 더 잘 맞으면 그대로 기존 안내를 보여 준다
+  if (best && (!top || top.sc < 10) && (!top || sc >= top.sc)) return show(best.id);
+  if (top) {
+    const list = m.hits.slice(0, 3);
+    const d = add(list.map(h => productHTML(h.p, h.qa)).join('') + '<p class="s">' + esc(SL().note) + '</p><div class="btns">' + btn('store:' + top.p.storeId, top.p.storeName + ' · ' + SL().more) + btn('stores', SL().all) + btn('home', L().home) + '</div>');
+    return fillPhotos(d);
+  }
+  if (m.storeHit) return showStore(m.storeHit.id);
+  if (best) return show(best.id);
+  if (cat && cat.stores.length && /점포|가게|상점|상품|shop|store/.test(q.toLowerCase())) return showStores();
+  const extra = cat && cat.stores.length ? btn('stores', SL().all) : '';
+  add(fmtLine(T(D.fallback)) + '<div class="btns">' + extra + btn('contact', T(item('contact').label)) + '</div>');
+}
+function renderQuick() {
+  const q = D.items.filter(i => i.quick).map(i => `<button type="button" data-go="${i.id}">${i.icon}<br>${esc(T(i.label))}</button>`);
+  const at = Math.max(0, D.items.filter(i => i.quick).findIndex(i => i.id == 'food') + 1);
+  q.splice(at, 0, `<button type="button" data-go="stores">🏪<br>${esc(SL().quick)}</button>`);
+  $('#quick').innerHTML = q.join('');
+}
 function renderTl() {
   $('#tl').innerHTML = `<h2>${L().tlHead}</h2>` + D.timeline.map(e => `<div class="ev${e.disputed ? ' dis' : ''}"><div class="y">${esc(e.year)}</div><div>${esc(lang == 'en' ? e.text.en : e.text.ko)}</div><div class="s">${L().src}: ${esc(e.source)} ${e.disputed ? `<span class="flag">${L().disputed}</span>` : ''}</div></div>`).join('') + `<p class="s">${Object.entries(D.sources).map(([k, v]) => esc(k + ': ' + v)).join('<br>')}</p>`;
 }
@@ -143,7 +274,9 @@ function cloud() {
       const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
       const fs = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
       const app = initializeApp(window.FIREBASE_CONFIG);
-      return { db: fs.getFirestore(app), fs };
+      const db = fs.getFirestore(app);
+      if (['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('emu')) fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+      return { db, fs };
     } catch (e) { return null; }
   })();
   return cloudP;
