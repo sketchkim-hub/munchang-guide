@@ -527,6 +527,40 @@
    "quick": true
   },
   {
+   "id": "games",
+   "icon": "🎮",
+   "label": {
+    "ko": "게임",
+    "en": "Games"
+   },
+   "keywords": [
+    "게임",
+    "야찌",
+    "요트 주사위",
+    "기름받이",
+    "길동이",
+    "꽃길농장",
+    "꽃길 농장",
+    "game",
+    "yacht",
+    "yahtzee",
+    "oil drop",
+    "flower farm"
+   ],
+   "answer": {
+    "ko": [
+     "게임 🎮",
+     "문창가이드 제작자가 만든 게임이에요."
+    ],
+    "en": [
+     "Games 🎮",
+     "Games made by the maker of this guide."
+    ]
+   },
+   "buttons": [],
+   "quick": true
+  },
+  {
    "id": "contact",
    "icon": "💬",
    "label": {

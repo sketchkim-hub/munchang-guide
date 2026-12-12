@@ -1,0 +1,15 @@
+/* 🎮 게임 메뉴 카드 */
+.gamecard{display:flex;gap:10px;align-items:flex-start;background:#fffaf3;border:1px solid #e8dccd;border-radius:14px;padding:10px;margin:8px 0;white-space:normal}
+.gamecard .gicon{flex:0 0 72px;width:72px;height:72px;border-radius:16px;object-fit:cover;background:#f3e7d8}
+.gamecard .ginfo{flex:1 1 auto;min-width:0}
+.gamecard p{margin:0 0 4px}
+.gamecard .gname{font-size:19px;color:#8a3b12}
+.gamecard .gdesc{font-size:16px;line-height:1.45}
+.gbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;font-size:17px;font-weight:700;text-decoration:none;border:1px solid #8a3b12}
+.gbtn.ginstall{background:#8a3b12;color:#fff}
+.gbtn.gweb{background:#fff;color:#8a3b12}
+.gbtn.gsoon{background:#eee;color:#666;border-color:#ccc;cursor:default}
+.msg .gnote{font-size:15px;color:#666}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:480px){.gamecard .gicon{flex-basis:60px;width:60px;height:60px}.gbtn{font-size:16px;padding:8px 10px}}
