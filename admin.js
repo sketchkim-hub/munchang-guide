@@ -1,6 +1,6 @@
 'use strict';
 let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko';
-let base = null, P = null, fb = null, user = null, cloudApps = [], filter = 'all', authKnown = false, adminOk = false, denied = false;
+let adminTab = 'parcel', base = null, P = null, fb = null, user = null, cloudApps = [], filter = 'all', authKnown = false, adminOk = false, denied = false;
 const EMU = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('emu');
 const $ = s => document.querySelector(s);
 const A = {
@@ -202,18 +202,28 @@ function mainHTML() {
   return `<p><a href="index.html?lang=${lang === 'en' ? 'en' : 'ko'}#parcel">${esc(t('back'))}</a>
     <button type="button" id="logout">${esc(t('logout'))}</button></p>
     ${fb && user ? '' : `<p class="banner">${esc(t('warn'))}</p>`}
+    ${fb && user ? `<nav class="admintabs" aria-label="관리 메뉴"><button type="button" data-atab="parcel">📦 택배</button><button type="button" data-atab="stores">🏪 점포·상품</button><button type="button" data-atab="merchants">🙋 상인 승인 <span class="cnt"></span></button></nav>` : ''}
+    <div data-apane="parcel">
     <h2>${esc(t('title'))}</h2>
     ${settingsHTML()}
     ${appsHTML()}
-    ${setupBox()}`;
+    ${setupBox()}
+    </div>
+    ${fb && user ? '<div data-apane="stores" id="storeAdmin"></div><div data-apane="merchants" id="merchantAdmin"></div>' : ''}`;
 }
 function paint(html) {
   $('#admin').innerHTML = html;
-  $('#appName').textContent = t('title');
+  $('#appName').textContent = lang === 'en' ? 'Market admin' : '문창시장 관리';
   document.documentElement.lang = lang;
   document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  applyTab();
+  if (adminOk && fb && user && window.MStoreAdmin && document.getElementById('storeAdmin')) window.MStoreAdmin.mount(fb, user);
   const box = document.getElementById('rulesBox');
   if (box) fetch('firestore.rules').then(r => r.text()).then(txt => { box.textContent = txt; }).catch(() => {});
+}
+function applyTab() {
+  document.querySelectorAll('[data-atab]').forEach(b => { b.classList.toggle('on', b.dataset.atab === adminTab); b.setAttribute('aria-pressed', b.dataset.atab === adminTab ? 'true' : 'false'); });
+  document.querySelectorAll('[data-apane]').forEach(p => { p.hidden = !!document.querySelector('[data-atab]') && p.dataset.apane !== adminTab; });
 }
 function render() {
   if (!P) return;
@@ -378,6 +388,7 @@ async function verifyAdmin(u) {
 }
 let listening = false, unsubs = [];
 function stopListen() {
+  if (window.MStoreAdmin) window.MStoreAdmin.stop();
   unsubs.forEach(f => { try { f(); } catch (e) {} });
   unsubs = [];
   listening = false;
@@ -420,6 +431,8 @@ document.addEventListener('click', async e => {
     return;
   }
   if (e.target.id === 'logout') { doLogout(); return; }
+  const tabBtn = e.target.closest('[data-atab]');
+  if (tabBtn) { adminTab = tabBtn.dataset.atab; applyTab(); window.scrollTo(0, 0); $('#admin').scrollTop = 0; return; }
   if (e.target.id === 'addRate') {
     const box = document.getElementById('rates');
     if (box) box.insertAdjacentHTML('beforeend', rateRow({ max_kg: '', price: '' }));
