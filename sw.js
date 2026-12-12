@@ -1,4 +1,4 @@
-const C='munchang-v13',F=['./','index.html','games.js','games.css','icons/games/yacht.webp','icons/games/oildrop.webp','icons/games/flowerfarm.webp','parcel.html','apply.js','style.css','app.js','admin.html','admin.js','parcel.js','firebase-config.js','firestore.rules','data.json','manifest.json','icons/icon-192.png','icons/icon-512.png'];
+const C='munchang-v13',F=['./','index.html','games.js','games.css','icons/games/yacht.webp','icons/games/oildrop.webp','icons/games/flowerfarm.webp','parcel.html','apply.js','style.css','app.js','admin.html','admin.js','stores.js','stores-admin.js','merchant.html','merchant.js','parcel.js','firebase-config.js','firestore.rules','data.json','manifest.json','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // network first (so security fixes reach every phone right away); cache only when offline
