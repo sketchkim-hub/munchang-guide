@@ -27,7 +27,7 @@
       id: 'flowerfarm', icon: 'icons/games/flowerfarm.webp',
       name: { ko: '꽃길농장', en: 'Kkotgil Farm' },
       desc: { ko: '꽃을 키워 봉오리일 때 잘라 경매로 파는 3D 화훼 농장 게임이에요.', en: 'A 3D flower farm game: grow flowers, cut them in bud and sell them at auction.' },
-      play: null, // Google Play 미게시(2026-12-10 확인, 404) → 「곧 출시」
+      play: 'https://play.google.com/store/apps/details?id=com.sketchkimhub.kkotgilfarm', // Google Play 게시(2026-12-16 확인, 200)
       web: 'https://sketchkim-hub.github.io/flower-farm-game/'
     }
   ];
