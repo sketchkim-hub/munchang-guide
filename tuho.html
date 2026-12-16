@@ -1,0 +1,73 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#8a3b12"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/games/tuho.svg"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="description" content="문창가이드 전통놀이 투호 게임. 버튼을 꾹 눌렀다가 화살이 통을 향할 때 손을 떼어 보세요.">
+<title>투호 놀이 · 문창시장 안내 도우미</title>
+<link rel="stylesheet" href="tuho.css"></head>
+<body class="tuho">
+<header class="th-head">
+  <a class="th-back" href="./#games" aria-label="문창가이드 게임 메뉴로 돌아가기">← 안내로</a>
+  <h1>🏹 투호 놀이</h1>
+  <button type="button" id="soundBtn" class="th-sound" aria-pressed="true" aria-label="소리 끄기">🔊</button>
+</header>
+<main class="th-main">
+  <div class="th-hud" aria-live="off">
+    <span id="hudStage">1단계</span>
+    <span id="hudThrows">남은 화살 <b>5</b></span>
+    <span id="hudScore">점수 <b>0</b></span>
+  </div>
+  <div class="th-stage" id="stageBox">
+    <canvas id="cv" aria-label="투호 놀이 화면"></canvas>
+    <p id="toast" class="th-toast" role="status" aria-live="polite"></p>
+
+    <section id="startScreen" class="th-overlay">
+      <div class="th-card">
+        <h2>전통놀이 투호</h2>
+        <p class="th-howto">버튼을 꾹 누르면 화살이 좌우로 움직여요.<br>통을 향할 때 손을 떼세요!</p>
+        <table class="th-score">
+          <caption>점수</caption>
+          <tbody>
+            <tr><td>🏹 통 안에 들어가면</td><td><b>10점</b> (골인)</td></tr>
+            <tr><td>🏺 통에 맞기만 하면</td><td><b>3점</b></td></tr>
+            <tr><td>💨 아예 벗어나면</td><td><b>0점</b></td></tr>
+          </tbody>
+        </table>
+        <ul class="th-rules">
+          <li>모두 4단계, 단계마다 화살 <b>5개</b></li>
+          <li>단계마다 <b id="passNote">20점</b> 이상이면 다음 단계로 가요</li>
+          <li>광고를 보면 단계마다 한 번, 화살 <b>2개</b>를 더 받아요</li>
+          <li>단계가 올라갈수록 통 입구가 작아지고 조준이 빨라져요</li>
+        </ul>
+        <p class="th-best" id="startBest"></p>
+        <button type="button" class="th-btn primary" id="startBtn">시작하기</button>
+      </div>
+    </section>
+
+    <section id="resultScreen" class="th-overlay" hidden>
+      <div class="th-card">
+        <h2 id="resultTitle">1단계 결과</h2>
+        <p class="th-big" id="resultScore"></p>
+        <p id="resultMsg"></p>
+        <p class="th-best" id="resultBest"></p>
+        <div class="th-actions" id="resultActions"></div>
+      </div>
+    </section>
+
+    <section id="adOverlay" class="th-overlay th-ad" hidden aria-modal="true" role="dialog" aria-label="광고">
+      <div class="th-card th-adcard">
+        <div class="th-adtop"><span class="th-adlabel">광고</span><span id="adCount" class="th-adcount">5</span></div>
+        <div id="adBody"></div>
+        <button type="button" class="th-btn" id="adClose" disabled>5초 뒤에 닫을 수 있어요</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="th-controls">
+    <button type="button" id="adBtn" class="th-btn ad" hidden>📺 광고 보고 +2번</button>
+    <button type="button" id="holdBtn" class="th-btn hold" disabled>꾹 누르기</button>
+    <p class="th-hint">버튼을 누른 채 기다렸다가, 통을 향할 때 손을 떼세요. (스페이스 바도 돼요)</p>
+  </div>
+</main>
+<script src="tuho.js"></script>
+</body></html>
