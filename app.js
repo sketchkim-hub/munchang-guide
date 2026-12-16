@@ -94,6 +94,14 @@ function answer(q) {
     if (n > sc) { sc = n; best = it; }
   }
   if (/연표|timeline/.test(s)) return show('timeline');
+  // QR 결제: '상품권'의 '상품', '카드'의 '차'(주차) 때문에 점포·주차 안내로 새지 않도록 먼저 판단한다.
+  // 택배 흐름('택배 결제 방법' 등)은 결제 안내가 가로채지 않는다.
+  const parcelQ = /택배|배달|배송|보내|부치|parcel|deliver|ship/.test(s);
+  const pay = item('payment');
+  const payHit = !!pay && pay.keywords.some(k => s.includes(k.toLowerCase()));
+  if (payHit && parcelQ) { best = item('parcel'); sc = 2; }
+  // 결제 낱말이 있으면 다른 안내의 일반 낱말('어떻게' 등)보다 결제 안내를 먼저 보여 준다(주차 질문은 제외).
+  else if (payHit && !/주차|parking/.test(s)) return show('payment');
   if (/점포|가게|상점|상품|파는|팔아|판매|얼마|가격|살 수|사려|사고 싶|구매|있어요\?|있나요|shop|store|price|buy/.test(s) || !best) {
     return catalogAnswer(q, best, sc);
   }

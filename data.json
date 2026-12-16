@@ -201,8 +201,6 @@
     "보관함",
     "카트",
     "놀이방",
-    "온누리",
-    "상품권",
     "toilet",
     "restroom",
     "facilit"
@@ -410,8 +408,6 @@
     "영어",
     "중국어",
     "일본어",
-    "pay",
-    "결제",
     "help",
     "1330",
     "vegetarian",
@@ -424,12 +420,12 @@
      "Foreign visitors 🌐 — 아래 'EN' 버튼으로 영어 화면을 볼 수 있어요. 中文 / 日本語: 준비 중",
      "• 영문 주소: 22 Bomun-ro 20beon-gil, Jung-gu, Daejeon",
      "• 관광 통역 도움: 한국관광공사 1330 (해외 +82-2-1330)",
-     "• 결제·식이 정보(할랄·채식): 준비 중 — 점포 자기 신고 정보이며 인증이 아님"
+     "• QR 결제: 온누리상품권, 온통대전, 중구통, 제로페이 등(점포마다 다를 수 있음)\n• 식이 정보(할랄·채식): 준비 중 — 점포 자기 신고 정보이며 인증이 아님"
     ],
     "en": [
      "Welcome! 🌐 Munchang Traditional Market (since 1967), Jung-gu, Daejeon.",
      "• Address: 22 Bomun-ro 20beon-gil, Jung-gu, Daejeon",
-     "• Payment methods differ by shop: coming soon. Nearest ATM: coming soon.",
+     "• QR payment accepted: Onnuri gift certificates, Ontong Daejeon, Junggu-tong, Zero Pay, and more (may differ by shop). Nearest ATM: coming soon.",
      "• Vegetarian/halal info will be self-reported by shops and is NOT a certification (coming soon). Many broths use anchovy — show staff: \"고기나 멸치 육수 없이 되나요?\" (Can it be made without meat or anchovy broth?)",
      "• Need help by phone? KTO 1330 Travel Helpline (English, Japanese, Chinese): dial 1330 in Korea, +82-2-1330 from abroad.",
      "• 中文 / 日本語: coming soon"
@@ -522,6 +518,53 @@
    },
    "buttons": [
     "parcel",
+    "contact"
+   ],
+   "quick": true
+  },
+  {
+   "id": "payment",
+   "icon": "💳",
+   "label": {
+    "ko": "QR 결제",
+    "en": "QR payment"
+   },
+   "keywords": [
+    "결제",
+    "계산",
+    "qr",
+    "큐알",
+    "온누리",
+    "온누리상품권",
+    "상품권",
+    "온통대전",
+    "중구통",
+    "제로페이",
+    "카드",
+    "현금",
+    "지역화폐",
+    "수수료",
+    "payment",
+    "pay",
+    "zero pay",
+    "zeropay"
+   ],
+   "answer": {
+    "ko": [
+     "QR 결제 안내 💳",
+     "• 문창시장에서는 QR 결제로 온누리상품권, 온통대전, 중구통, 제로페이 등을 쓸 수 있어요.",
+     "• 온통대전은 QR로 결제하면 상인에게 카드수수료가 붙지 않아요.",
+     "• 점포마다 가능한 결제 수단이 다를 수 있으니 결제 전에 확인해 주세요."
+    ],
+    "en": [
+     "QR payment 💳",
+     "• QR payment accepted: Onnuri gift certificates, Ontong Daejeon, Junggu-tong, Zero Pay, and more.",
+     "• Paying with Ontong Daejeon by QR means no card fee for the merchant.",
+     "• Accepted payment methods may differ by shop, so please check before you pay."
+    ]
+   },
+   "buttons": [
+    "facilities",
     "contact"
    ],
    "quick": true
