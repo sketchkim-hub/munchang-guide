@@ -3,6 +3,13 @@
 (function () {
   const GAMES = [
     {
+      id: 'tuho', icon: 'icons/games/tuho.svg', internal: true,
+      name: { ko: '투호 놀이', en: 'Tuho (Arrow Toss)' },
+      desc: { ko: '전통놀이 투호예요. 버튼을 꾹 눌렀다가 화살이 통을 향할 때 손을 떼어 보세요. 4단계까지 있어요.', en: 'Korean traditional arrow-toss game. Hold the button and release when the arrow aims at the jar. 4 stages.' },
+      play: null,
+      web: 'tuho.html'
+    },
+    {
       id: 'yacht', icon: 'icons/games/yacht.webp',
       name: { ko: 'TJCAR야찌', en: 'TJCAR Yacht' },
       desc: { ko: '주사위 5개를 굴려 13칸 점수판을 채우는 야찌 주사위 게임이에요.', en: 'A yacht dice game: roll 5 dice and fill a 13-box score sheet.' },
@@ -26,19 +33,24 @@
   ];
   const GL = () => lang == 'en' ? {
     head: '🎮 Games', note: 'Games made by the maker of this guide.', install: '📲 Install app', soon: '📲 Coming soon',
-    try: '▶️ Play now', ext: 'Opens in a new window.', home: 'Main menu'
+    try: '▶️ Play now', here: '▶️ Play now', ext: 'The install and web buttons of the other games open in a new window.', home: 'Main menu'
   } : {
     head: '🎮 게임', note: '문창가이드 제작자가 만든 게임이에요.', install: '📲 앱 설치', soon: '📲 곧 출시',
-    try: '▶️ 바로 해보기', ext: '새 창으로 열려요.', home: '처음으로'
+    try: '▶️ 바로 해보기', here: '▶️ 바로 해보기', ext: '앱 설치와 다른 게임의 바로 해보기는 새 창으로 열려요.', home: '처음으로'
   };
   const g = o => o[lang] ?? o.ko;
-  const GAME_RE = /게임|야찌|기름받이|길동이|꽃길\s*농장|\bgames?\b|yacht|yahtzee|oil\s*drop|flower\s*farm/i;
+  const GAME_RE = /게임|야찌|기름받이|길동이|꽃길\s*농장|\bgames?\b|yacht|yahtzee|oil\s*drop|flower\s*farm|투호|토호|tuho/i;
 
   function extLink(href, label, cls) {
     return '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '<span class="sr-only"> (새 창)</span></a>';
   }
   function card(x) {
     const t = GL();
+    if (x.internal) { // 문창가이드 안의 게임: 앱 설치 버튼 없이 같은 창에서 연다
+      return '<div class="gamecard"><img class="gicon" src="' + esc(x.icon) + '" alt="" width="72" height="72" loading="lazy">'
+        + '<div class="ginfo"><p class="gname"><b>' + esc(g(x.name)) + '</b></p><p class="gdesc">' + esc(g(x.desc)) + '</p>'
+        + '<div class="gbtns"><a class="gbtn gweb ginternal" href="' + esc(x.web) + '">' + esc(t.here) + '</a></div></div></div>';
+    }
     const install = x.play ? extLink(x.play, t.install, 'gbtn ginstall') : '<span class="gbtn gsoon" aria-disabled="true">' + esc(t.soon) + '</span>';
     const web = x.web ? extLink(x.web, t.try, 'gbtn gweb') : '';
     return '<div class="gamecard"><img class="gicon" src="' + esc(x.icon) + '" alt="" width="72" height="72" loading="lazy">'
@@ -50,6 +62,7 @@
     add('<p><b>' + esc(t.head) + '</b></p><p class="s gnote">' + esc(t.note) + '</p>' + GAMES.map(card).join('')
       + '<p class="s gnote">' + esc(t.ext) + '</p><div class="btns">' + btn('home', t.home) + '</div>');
   }
+  // 투호 놀이에서 「← 안내로」로 돌아오면 ./#games 로 오고, app.js가 해시 #games를 읽어 게임 메뉴를 보여 준다.
   const origShow = show;
   show = function (id) { if (id === 'games') return showGames(); return origShow(id); };
   const origAnswer = answer;
