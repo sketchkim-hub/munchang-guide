@@ -1,0 +1,64 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#8a3b12"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/games/omok.svg"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="description" content="문창가이드 오목 놀이. 흑돌과 백돌을 번갈아 두어 다섯 개를 먼저 이으면 이깁니다.">
+<title>오목 놀이 · 문창시장 안내 도우미</title>
+<link rel="stylesheet" href="omok.css"></head>
+<body class="omok">
+<header class="om-head">
+  <a class="om-back" href="./#games" aria-label="문창가이드 게임 메뉴로 돌아가기">← 안내로</a>
+  <h1>⚫ 오목 놀이</h1>
+  <button type="button" id="soundBtn" class="om-sound" aria-pressed="true" aria-label="소리 끄기">🔊</button>
+</header>
+<main class="om-main">
+  <div class="om-hud" aria-live="polite">
+    <span id="hudMode">모드 선택</span>
+    <span id="hudTurn">차례 <b>-</b></span>
+    <span id="hudCount">둔 수 <b>0</b></span>
+  </div>
+  <div class="om-stage" id="stageBox">
+    <div class="om-board">
+      <canvas id="cv" aria-label="15줄 오목판"></canvas>
+      <p id="toast" class="om-toast" role="status" aria-live="polite"></p>
+    </div>
+    <section id="startScreen" class="om-overlay">
+      <div class="om-card">
+        <h2>오목 놀이</h2>
+        <p class="om-howto">가로·세로·대각선으로<br>같은 돌 다섯 개를 먼저 이으면 이겨요.</p>
+        <ul class="om-rules">
+          <li>판은 <b>15×15</b> 줄이에요</li>
+          <li>흑돌이 먼저 두고, 한 번에 한 칸씩 둬요</li>
+          <li>작은 화면에서는 자리를 <b>한 번 눌러 미리보기</b>한 뒤, <b>여기에 두기</b>나 같은 자리를 다시 눌러 착수해요</li>
+          <li>혼자 하기는 컴퓨터와, 2인 대결은 폰 하나로 번갈아 둬요</li>
+        </ul>
+        <div class="om-modes">
+          <button type="button" class="om-btn primary" id="soloBtn">혼자 하기 · 컴퓨터와 대결</button>
+          <button type="button" class="om-btn" id="duoBtn">2인 대결 · 번갈아 두기</button>
+        </div>
+      </div>
+    </section>
+    <section id="resultScreen" class="om-overlay" hidden>
+      <div class="om-card">
+        <h2 id="resultTitle">결과</h2>
+        <p class="om-big" id="resultBig"></p>
+        <p id="resultMsg"></p>
+        <div class="om-actions">
+          <button type="button" class="om-btn primary" id="againBtn">다시 하기</button>
+          <button type="button" class="om-btn" id="modeBtn">모드 다시 고르기</button>
+          <a class="om-btn" href="./#games">← 문창가이드로 돌아가기</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <p class="om-hint" id="hint">자리를 고른 뒤 여기에 두기를 누르세요.</p>
+  <div class="om-place">
+    <button type="button" class="om-btn primary place" id="placeBtn" disabled>여기에 두기</button>
+  </div>
+  <div class="om-controls">
+    <button type="button" class="om-btn" id="undoBtn" disabled>무르기</button>
+    <button type="button" class="om-btn" id="restartBtn">다시 시작</button>
+  </div>
+</main>
+<script src="omok.js"></script>
+</body></html>
