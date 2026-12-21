@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7ead2"/><stop offset="1" stop-color="#e8d0a8"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2b56c"/><stop offset="1" stop-color="#c08a42"/></linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <rect x="0" y="8" width="128" height="5" fill="#2f6b57"/>
+  <rect x="0" y="14" width="128" height="3" fill="#d9a441"/>
+  <rect x="16" y="26" width="96" height="86" rx="10" fill="url(#wood)" stroke="#6b4420" stroke-width="2.5"/>
+  <rect x="24" y="34" width="80" height="70" rx="4" fill="none" stroke="#8a5a28" stroke-width="1.4" opacity=".55"/>
+  <circle cx="40" cy="48" r="8" fill="#f4f1ea" stroke="#b7b1a6" stroke-width="1.2"/>
+  <circle cx="64" cy="44" r="8" fill="#f4f1ea" stroke="#b7b1a6" stroke-width="1.2"/>
+  <circle cx="88" cy="50" r="8" fill="#f4f1ea" stroke="#b7b1a6" stroke-width="1.2"/>
+  <circle cx="46" cy="92" r="8.5" fill="#1a1a1a"/>
+  <circle cx="78" cy="86" r="8.5" fill="#1a1a1a"/>
+  <path d="M52 86 L70 62" fill="none" stroke="#b3400a" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/>
+  <path d="M70 62 l-8 2 l4 7 z" fill="#b3400a"/>
+  <circle cx="46" cy="92" r="13" fill="none" stroke="#2f6b57" stroke-width="2" opacity=".7"/>
+</svg>

@@ -10,6 +10,20 @@
       web: 'tuho.html'
     },
     {
+      id: 'omok', icon: 'icons/games/omok.svg', internal: true,
+      name: { ko: '오목 놀이', en: 'Omok (Five in a Row)' },
+      desc: { ko: '15줄 바둑판에 흑돌·백돌을 번갈아 두어 다섯 개를 먼저 잇는 놀이예요. 혼자 하거나 폰 하나로 둘이 할 수 있어요.', en: 'Place black and white stones on a 15×15 board. Connect five first. Play alone or take turns on one phone.' },
+      play: null,
+      web: 'omok.html'
+    },
+    {
+      id: 'alkkagi', icon: 'icons/games/alkkagi.svg', internal: true,
+      name: { ko: '알까기 놀이', en: 'Alkkagi (Stone Flicking)' },
+      desc: { ko: '내 바둑알을 뒤로 당겨 튕겨, 상대 돌을 판 밖으로 밀어내는 놀이예요. 혼자 하거나 폰 하나로 둘이 할 수 있어요.', en: 'Pull your stone back and let go to flick it. Knock the other side off the board. Solo or two players on one phone.' },
+      play: null,
+      web: 'alkkagi.html'
+    },
+    {
       id: 'yacht', icon: 'icons/games/yacht.webp',
       name: { ko: 'TJCAR야찌', en: 'TJCAR Yacht' },
       desc: { ko: '주사위 5개를 굴려 13칸 점수판을 채우는 야찌 주사위 게임이에요.', en: 'A yacht dice game: roll 5 dice and fill a 13-box score sheet.' },
@@ -39,7 +53,7 @@
     try: '▶️ 바로 해보기', here: '▶️ 바로 해보기', ext: '앱 설치와 다른 게임의 바로 해보기는 새 창으로 열려요.', home: '처음으로'
   };
   const g = o => o[lang] ?? o.ko;
-  const GAME_RE = /게임|야찌|기름받이|길동이|꽃길\s*농장|\bgames?\b|yacht|yahtzee|oil\s*drop|flower\s*farm|투호|토호|tuho/i;
+  const GAME_RE = /게임|야찌|기름받이|길동이|꽃길\s*농장|\bgames?\b|yacht|yahtzee|oil\s*drop|flower\s*farm|투호|토호|tuho|오목|알까기|alkkagi|omok|gomoku/i;
 
   function extLink(href, label, cls) {
     return '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '<span class="sr-only"> (새 창)</span></a>';

@@ -1,0 +1,62 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#8a3b12"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/games/alkkagi.svg"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="description" content="문창가이드 알까기 놀이. 내 바둑알을 뒤로 당겨 튕겨 상대 돌을 판 밖으로 밀어내세요.">
+<title>알까기 놀이 · 문창시장 안내 도우미</title>
+<link rel="stylesheet" href="alkkagi.css"></head>
+<body class="alkkagi">
+<header class="ak-head">
+  <a class="ak-back" href="./#games" aria-label="문창가이드 게임 메뉴로 돌아가기">← 안내로</a>
+  <h1>🪨 알까기 놀이</h1>
+  <button type="button" id="soundBtn" class="ak-sound" aria-pressed="true" aria-label="소리 끄기">🔊</button>
+</header>
+<main class="ak-main">
+  <div class="ak-hud" aria-live="polite">
+    <span id="hudBlack">흑 <b>6</b></span>
+    <span id="hudTurn">차례 <b>-</b></span>
+    <span id="hudWhite">백 <b>6</b></span>
+  </div>
+  <div class="ak-stage" id="stageBox">
+    <div class="ak-board">
+      <canvas id="cv" aria-label="알까기 판"></canvas>
+      <p id="toast" class="ak-toast" role="status" aria-live="polite"></p>
+    </div>
+    <section id="startScreen" class="ak-overlay">
+      <div class="ak-card">
+        <h2>알까기 놀이</h2>
+        <p class="ak-howto">내 돌을 손가락으로 뒤로 당겼다가<br>손을 떼면 그 반대로 튕겨 나가요.</p>
+        <ul class="ak-rules">
+          <li>아래가 <b>흑</b>, 위가 <b>백</b>이에요. 돌은 각자 6개</li>
+          <li>내 돌만 튕길 수 있어요. 당긴 길이가 세기예요</li>
+          <li>판 밖으로 밀려난 돌은 탈락해요</li>
+          <li>상대 돌을 모두 떨어뜨리면 이겨요</li>
+          <li>혼자 하기는 컴퓨터와, 2인 대결은 폰 하나로 번갈아 해요</li>
+        </ul>
+        <div class="ak-modes">
+          <button type="button" class="ak-btn primary" id="soloBtn">혼자 하기 · 컴퓨터와 대결</button>
+          <button type="button" class="ak-btn" id="duoBtn">2인 대결 · 번갈아 튕기기</button>
+        </div>
+      </div>
+    </section>
+    <section id="resultScreen" class="ak-overlay" hidden>
+      <div class="ak-card">
+        <h2 id="resultTitle">결과</h2>
+        <p class="ak-big" id="resultBig"></p>
+        <p id="resultMsg"></p>
+        <div class="ak-actions">
+          <button type="button" class="ak-btn primary" id="againBtn">다시 하기</button>
+          <button type="button" class="ak-btn" id="modeBtn">모드 다시 고르기</button>
+          <a class="ak-btn" href="./#games">← 문창가이드로 돌아가기</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="ak-gauge" aria-hidden="true"><i id="gauge"></i></div>
+  <p class="ak-hint" id="hint">내 돌을 뒤로 당겨 손을 떼세요.</p>
+  <div class="ak-controls">
+    <button type="button" class="ak-btn" id="restartBtn">다시 시작</button>
+  </div>
+</main>
+<script src="alkkagi.js"></script>
+</body></html>
