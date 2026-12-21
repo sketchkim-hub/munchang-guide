@@ -14,7 +14,7 @@
   const M = k => MParcel.t(lang, k);
   const U = {
     ko: {
-      title: '문창시장 택배 신청', back: '← 문창시장 안내로', guestNote: '로그인 없이도 바로 신청할 수 있어요.',
+      title: '문창시장 택배 신청', back: '← 큰 버튼 첫 화면', guestNote: '로그인 없이도 바로 신청할 수 있어요.',
       memberWhy: '회원으로 신청하면 내 신청 내역과 처리 상태를 언제든 볼 수 있어요.',
       login: '로그인', signup: '회원가입', logout: '로그아웃', my: '내 신청 내역', form: '택배 신청',
       signedAs: '로그인됨', email: '이메일', pw: '비밀번호 (8자 이상)', pwLogin: '비밀번호', pw2: '비밀번호 다시',
@@ -44,7 +44,7 @@
       welcome: '가입됐어요. 이제 신청하면 내 신청 내역에 남아요.', loggedIn: '로그인됐어요.'
     },
     en: {
-      title: 'Munchang Market parcel request', back: '← Back to the market guide', guestNote: 'You can apply without signing in.',
+      title: 'Munchang Market parcel request', back: '← Big-button home', guestNote: 'You can apply without signing in.',
       memberWhy: 'Sign in to see your past requests and their status.',
       login: 'Sign in', signup: 'Sign up', logout: 'Sign out', my: 'My requests', form: 'New request',
       signedAs: 'Signed in', email: 'Email', pw: 'Password (8+ characters)', pwLogin: 'Password', pw2: 'Repeat password',
@@ -92,7 +92,7 @@
     return u('errGeneric');
   }
   function pageUrl() { return location.origin + location.pathname; }
-  function guideUrl() { return 'index.html' + (lang === 'en' ? '?lang=en' : '') + '#parcel'; }
+  function guideUrl() { return 'index.html' + (lang === 'en' ? '?lang=en' : ''); }
 
   // ---------- 화면 ----------
   function acctBar() {

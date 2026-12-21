@@ -61,6 +61,7 @@ async def main():
         # 1. 데이터 없을 때 챗봇
         chat = await newpage(ctx, 'chat-empty')
         await chat.goto(f'{BASE}/index.html?emu')
+        await chat.locator('[data-nav="chat"]').click()
         await chat.locator('#quick [data-go="stores"]').click()
         await text(chat, '점포·상품 정보는 준비 중')
         await shot(chat, '01-chat-stores-empty')
@@ -153,6 +154,7 @@ async def main():
         # 6. 손님 챗봇
         c2 = await newpage(ctx, 'chat')
         await c2.goto(f'{BASE}/index.html?emu')
+        await c2.locator('[data-nav="chat"]').click()
         await c2.locator('#quick [data-go="stores"]').click()
         await c2.locator('#chat [data-go^="store:"]').first.wait_for(timeout=15000)
         await shot(c2, '14-chat-stores-list')
@@ -182,6 +184,7 @@ async def main():
         await text(a, '아직 비공개')
         c3 = await newpage(ctx, 'chat-after-unpublish')
         await c3.goto(f'{BASE}/index.html?emu')
+        await c3.locator('[data-nav="chat"]').click()
         await c3.locator('#quick [data-go="stores"]').click()
         await text(c3, '점포·상품 정보는 준비 중')
         notes.append('unpublished store hidden from chat: OK')
