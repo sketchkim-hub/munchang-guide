@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, serverTimestamp, Timestamp, deleteField } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, serverTimestamp, Timestamp, deleteField, writeBatch } from 'firebase/firestore';
 
 const ADMIN = '5NXYGD7hoFPBOCUJLFG2YXhzCMt1';
 let env;
@@ -101,7 +101,8 @@ test('승인 상인: 자기 비공개 점포 읽기 허용', () => assertSucceed
 test('승인 상인: 남의 비공개 점포 읽기 거부', () => assertFails(getDoc(doc(as('mPub'), 'stores', 'hidden'))));
 test('승인 상인: 자기 점포 기본 정보 수정 허용', () => assertSucceeds(updateDoc(doc(as('mHidden'), 'stores', 'hidden'), { hours: '09:00-19:00', updatedAt: serverTimestamp(), updatedBy: 'mHidden' })));
 test('승인 상인: published 바꾸기 거부', () => assertFails(updateDoc(doc(as('mHidden'), 'stores', 'hidden'), { published: true, updatedAt: serverTimestamp(), updatedBy: 'mHidden' })));
-test('승인 상인: consent 바꾸기 거부', () => assertFails(updateDoc(doc(as('mPub'), 'stores', 'pub'), { consent: false, published: false, updatedAt: serverTimestamp(), updatedBy: 'mPub' })));
+test('승인 상인: consent 끄기(공개도 끔) 허용', () => assertSucceeds(updateDoc(doc(as('mPub'), 'stores', 'pub'), { consent: false, published: false, updatedAt: serverTimestamp(), updatedBy: 'mPub' })));
+test('승인 상인: 동의 없이 published 유지 거부', () => assertFails(updateDoc(doc(as('mPub'), 'stores', 'pub'), { consent: false, updatedAt: serverTimestamp(), updatedBy: 'mPub' })));
 test('승인 상인: 남의 점포 수정 거부', () => assertFails(updateDoc(doc(as('mPub'), 'stores', 'other'), { hours: 'x', updatedAt: serverTimestamp(), updatedBy: 'mPub' })));
 test('승인 상인: updatedBy 위조 거부', () => assertFails(updateDoc(doc(as('mPub'), 'stores', 'pub'), { hours: 'x', updatedAt: serverTimestamp(), updatedBy: ADMIN })));
 test('승인 상인: 점포 만들기 거부', () => assertFails(setDoc(doc(as('mPub'), 'stores', 'mine2'), store('mPub'))));
@@ -153,3 +154,60 @@ test('관리자 상품·사진·점포 삭제 허용', async () => {
   await assertSucceeds(deleteDoc(doc(as(ADMIN), 'stores', 'other')));
 });
 test('점포 id 형식 오류 거부', () => assertFails(setDoc(doc(as(ADMIN), 'stores', '점포 1'), store(ADMIN))));
+
+// --- 초대코드·음성·가게 사진 ---
+const HASH = 'ab'.repeat(32);
+const future = () => Timestamp.fromDate(new Date(Date.now() + 14 * 86400000));
+const wav = 'data:audio/wav;base64,' + 'A'.repeat(200);
+async function seedInvite(storeId = 'hidden', hash = HASH) {
+  await env.withSecurityRulesDisabled(async c => {
+    const f = c.firestore();
+    await setDoc(doc(f, 'inviteCodes', hash), { storeId, expiresAt: future(), used: false, createdAt: Timestamp.now() });
+    await setDoc(doc(f, 'storeInvites', storeId), { inviteCodeHash: hash, inviteExpiresAt: future(), inviteUsed: false, updatedAt: Timestamp.now(), updatedBy: ADMIN });
+  });
+}
+test('관리자: 초대 해시 문서 만들기 허용', async () => {
+  await assertSucceeds(setDoc(doc(as(ADMIN), 'inviteCodes', HASH), { storeId: 'hidden', expiresAt: future(), used: false, createdAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(as(ADMIN), 'storeInvites', 'hidden'), { inviteCodeHash: HASH, inviteExpiresAt: future(), inviteUsed: false, updatedAt: serverTimestamp(), updatedBy: ADMIN }));
+});
+test('비회원: 초대코드 해시 get 허용, 목록 거부', async () => {
+  await seedInvite();
+  await assertSucceeds(getDoc(doc(guest(), 'inviteCodes', HASH)));
+  await assertFails(getDocs(collection(guest(), 'inviteCodes')));
+  await assertFails(getDoc(doc(guest(), 'storeInvites', 'hidden')));
+});
+test('상인: 초대코드로 승인 가입 허용', async () => {
+  await seedInvite('hidden');
+  const db = as('inv1');
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'merchants', 'inv1'), { name: '박상인', storeName: 'hidden', phone: '010-2222-3333', status: 'approved', storeId: 'hidden', inviteHash: HASH,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), reviewedAt: serverTimestamp() });
+  batch.update(doc(db, 'inviteCodes', HASH), { used: true, usedBy: 'inv1', usedAt: serverTimestamp() });
+  await assertSucceeds(batch.commit());
+});
+test('상인: 초대코드 없이 스스로 승인 가입 거부', () => assertFails(setDoc(doc(as('inv2'), 'merchants', 'inv2'), { name: '박상인', storeName: 'hidden', phone: '010-2222-3333', status: 'approved', storeId: 'hidden', inviteHash: HASH,
+  createdAt: serverTimestamp(), updatedAt: serverTimestamp(), reviewedAt: serverTimestamp() })));
+test('상인: 다른 점포 초대코드로 가입 거부', async () => {
+  await seedInvite('hidden');
+  const db = as('inv3');
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'merchants', 'inv3'), { name: '박상인', storeName: 'other', phone: '010-2222-3333', status: 'approved', storeId: 'other', inviteHash: HASH,
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(), reviewedAt: serverTimestamp() });
+  batch.update(doc(db, 'inviteCodes', HASH), { used: true, usedBy: 'inv3', usedAt: serverTimestamp() });
+  await assertFails(batch.commit());
+});
+test('승인 상인: 자기 점포 음성 저장 허용', () => assertSucceeds(setDoc(doc(as('mPub'), 'stores', 'pub', 'audio', 'intro'), { data: wav, mime: 'audio/wav', duration: 12, updatedAt: serverTimestamp(), updatedBy: 'mPub' })));
+test('비회원: 공개 점포 음성 읽기 허용', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'stores', 'pub', 'audio', 'intro'), { data: wav, mime: 'audio/wav', duration: 8, updatedAt: Timestamp.now(), updatedBy: ADMIN });
+  });
+  await assertSucceeds(getDoc(doc(guest(), 'stores', 'pub', 'audio', 'intro')));
+});
+test('비회원: 비공개 점포 음성 읽기 거부', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'stores', 'hidden', 'audio', 'intro'), { data: wav, mime: 'audio/wav', duration: 8, updatedAt: Timestamp.now(), updatedBy: ADMIN });
+  });
+  await assertFails(getDoc(doc(guest(), 'stores', 'hidden', 'audio', 'intro')));
+});
+test('승인 상인: 가게 사진 cover1 저장 허용', () => assertSucceeds(setDoc(doc(as('mPub'), 'stores', 'pub', 'photos', 'cover1'), photo('mPub'))));
+test('승인 상인: 한 줄 소개·휴무일 수정 허용', () => assertSucceeds(updateDoc(doc(as('mHidden'), 'stores', 'hidden'), { tagline: '직접 담근 반찬', closedDays: '일요일', updatedAt: serverTimestamp(), updatedBy: 'mHidden' })));

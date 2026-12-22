@@ -8,7 +8,7 @@
 - `?lang=en` 으로 영어 화면 바로 열기, `#parking` 처럼 해시로 특정 메뉴 열기(QR별 시작 화면용).
 
 ## 파일
-index.html · style.css · app.js(로직) · parcel.js(택배 공통) · admin.html · admin.js · firebase-config.js · firestore.rules · data.json(내용) · manifest.json · sw.js(오프라인 캐시, 캐시 이름 `munchang-v9`: 앱 파일을 고치면 번호를 올리기. data.json과 firebase-config.js는 네트워크 우선) · icons/ · shots/(테스트 스크린샷)
+index.html · style.css · app.js(로직) · parcel.js(택배 공통) · admin.html · admin.js · firebase-config.js · firestore.rules · data.json(내용) · manifest.json · sw.js(오프라인 캐시, 캐시 이름 `munchang-v18`: 앱 파일을 고치면 번호를 올리기. data.json과 firebase-config.js는 네트워크 우선) · icons/ · shots/(테스트 스크린샷)
 
 ## data.json 필드
 | 필드 | 설명 |
@@ -74,15 +74,24 @@ index.html · style.css · app.js(로직) · parcel.js(택배 공통) · admin.h
 ## 점포·상품과 상인 계정 (2026-12-10, PR 검토 중)
 - 관리자 화면(admin.html) 로그인 후 탭: 📦 택배 / 🏪 점포·상품 / 🙋 상인 승인.
   - 점포: 이름·업종·위치·영업시간·가게 전화(공개, 선택)·소개, **점포 동의**와 **챗봇 공개** 스위치(동의 없이는 공개 불가).
+  - CSV 일괄 등록: 계정ID·점포명·업종(또는 명부 CSV)을 올리면 새 점포를 `consent:false, published:false`로 만듦. 이미 있는 점포는 이름·업종만 고침.
+  - 1회용 초대코드: 점포별·선택·전체 발급. Firestore에는 SHA-256 해시(`inviteCodeHash`)·만료(`inviteExpiresAt`)·사용 여부(`inviteUsed`)만 저장. 원문은 발급 직후 인쇄 카드에만 표시.
   - 🔒 인터뷰 메모(날짜·담당자·연락처·내용)는 `stores/{id}/private/notes`에 따로 저장, 관리자만 읽음.
   - 상품: 사진, 이름, 종류, 가격(숫자, 비우면 ‘가격 문의’), 단위, 설명, 판매 중/품절, 손님 질문·답(최대 8개).
-- 상인 화면: [merchant.html](merchant.html) — 이메일 가입 → ‘승인 대기’ → 관리자가 전화 확인 후 점포에 연결해 승인 → 자기 점포 상품 사진·가격·품절·질문만 고침. 공개 여부·동의·다른 점포는 못 고침.
-- 챗봇: 빠른 메뉴 「🏪 점포·상품」, 그리고 질문에 상품 이름·종류·손님 질문이 맞으면 상품 카드(사진·가격·점포)와 그 답을 보여 줌. 공개 점포가 없으면 ‘준비 중’.
-- 사진: Spark 요금제라 Storage 없이 휴대폰에서 가로·세로 최대 800px JPEG로 줄여 `stores/{id}/photos/{상품id}` 문서에 저장(규칙 한도 35만 자 ≈ 260KB, 앱은 30만 자 이하로 줄임).
+- 상인 화면: [merchant.html](merchant.html) — 기존 이메일 가입(관리자 승인)과 **초대코드 가입**(계정 ID + 1회용 코드 → 해당 점포에 바로 연결)을 함께 씀.
+  - 승인 뒤 탭: 점포소개(한 줄·이야기·영업시간·휴무), 메뉴·가격, 가게 사진, 연락처, 음성 소개(최대 60초 녹음 또는 파일 올리기).
+  - 상인이 **공개 동의(`consent`)** 를 켜야 손님 화면에 나올 수 있음. 챗봇 공개(`published`)는 관리자가 켬.
+- 챗봇: 빠른 메뉴 「🏪 점포·상품」, 그리고 질문에 상품 이름·종류·손님 질문이 맞으면 상품 카드(사진·가격·점포)와 그 답을 보여 줌. 공개 점포가 없으면 ‘준비 중’. 점포 카드에 소개·메뉴·사진·연락처와 사장님 음성 소개 플레이어가 붙음.
+- 사진: Spark 요금제라 Storage 없이 휴대폰에서 가로·세로 최대 800px JPEG로 줄여 `stores/{id}/photos/{상품id}` 문서에 저장(규칙 한도 35만 자 ≈ 260KB, 앱은 30만 자 이하로 줄임). 가게 사진은 `cover1`~`cover3`.
+- 음성: Storage 없이 녹음·업로드 파일을 8kHz WAV로 바꿔 `stores/{id}/audio/intro`에 저장(규칙 한도 75만 자).
 - Firestore 구조
-  - `stores/{storeId}`: name, category, location, description, storePhone, hours, consent, published, updatedAt, updatedBy
+  - `stores/{storeId}`: name, category, location, description, storePhone, hours, consent, published, updatedAt, updatedBy, tagline, closedDays, hasVoice, hasStorePhoto
   - `stores/{storeId}/products/{productId}`: name, type, price(정수|null), priceNote, description, consumerQA[{q,a}], available, hasPhoto, sort, updatedAt, updatedBy
   - `stores/{storeId}/photos/{productId}`: data(data:image/jpeg;base64,…), updatedAt, updatedBy
+  - `stores/{storeId}/audio/intro`: data, mime, duration, updatedAt, updatedBy
   - `stores/{storeId}/private/notes`: interviewNotes, interviewDate, contactName, contactPhone (관리자만)
-  - `merchants/{uid}`: name, storeName, phone, status(pending|approved|rejected), storeId(관리자만), createdAt, updatedAt, reviewedAt
-- 테스트: `cd tests && npm test` (규칙 129건), 화면 E2E: `cp ../firestore.rules firestore.rules.copy && firebase emulators:exec --only firestore,auth --project demo-munchang "bash e2e_stores.sh"` (에뮬레이터 전용, 가짜 데이터).
+  - `merchants/{uid}`: name, storeName, phone, status(pending|approved|rejected), storeId(관리자만), createdAt, updatedAt, reviewedAt, inviteHash(초대 가입 때만)
+  - `storeInvites/{storeId}`: inviteCodeHash, inviteExpiresAt, inviteUsed (관리자만, 원문 없음)
+  - `inviteCodes/{sha256}`: storeId, expiresAt, used. 코드를 아는 사람만 get. 목록은 관리자만.
+- 규칙 게시: 이 기능을 쓰려면 `firestore.rules`를 Firebase 콘솔에 다시 게시해야 함. Spark 요금제 그대로이며 Cloud Functions는 쓰지 않음.
+- 테스트: `cd tests && npm test`, 화면 E2E: `cp ../firestore.rules firestore.rules.copy && firebase emulators:exec --only firestore,auth --project demo-munchang "bash e2e_stores.sh"` (에뮬레이터 전용, 가짜 데이터).
