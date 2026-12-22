@@ -3,6 +3,12 @@
 // Spark 요금제라 Firebase Storage를 쓰지 않고, 사진은 휴대폰에서 줄인 JPEG를 Firestore 문서에 글자로 저장한다.
 (function () {
   const PHOTO_MAX = 300000; // 규칙 한도는 350,000자. 여유를 두고 30만 자 이하로 줄인다.
+  const AUDIO_MAX = 720000; // 규칙 한도는 750,000자. 여유를 두고 72만 자 이하.
+  const AUDIO_FILE_MAX = 2 * 1024 * 1024;
+  const VOICE_SECS = 60;
+  const STORE_PHOTO_IDS = ['cover1', 'cover2', 'cover3'];
+  const INVITE_ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const INVITE_DAYS = 14;
   const QA_MAX = 8;
   const TYPES = ['반찬', '떡·한과', '과일', '채소', '수산물', '건어물', '정육', '분식·먹거리', '곡물·잡곡', '양념·장류', '의류·잡화', '생활용품', '기타'];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -196,24 +202,233 @@
   }
 
   // ---------- 점포 기본 정보 ----------
-  const STORE_FIELDS = ['name', 'category', 'location', 'description', 'storePhone', 'hours'];
+  const STORE_FIELDS = ['name', 'category', 'location', 'description', 'storePhone', 'hours', 'tagline', 'closedDays'];
   function storeFields(s) {
     s = s || {};
     const i = (k, label, max, extra) => '<label class="fld">' + label + '<input data-s="' + k + '" maxlength="' + max + '" value="' + esc(s[k] || '') + '"' + (extra || '') + '></label>';
     return i('name', '점포 이름 *', 60, ' required')
       + i('category', '업종', 40, ' placeholder="예: 반찬가게, 떡집, 과일가게"')
-      + i('location', '위치', 120, ' placeholder="예: 시장 입구에서 오른쪽 세 번째"')
-      + i('hours', '영업시간', 200, ' placeholder="예: 매일 08:00~19:00, 일요일 휴무"')
+      + i('tagline', '한 줄 소개', 80, ' placeholder="예: 직접 담근 반찬을 팝니다"')
+      + i('location', '위치·구역', 120, ' placeholder="예: 시장 입구에서 오른쪽 세 번째"')
+      + i('hours', '영업시간', 200, ' placeholder="예: 매일 08:00~19:00"')
+      + i('closedDays', '휴무일', 120, ' placeholder="예: 매월 첫째·셋째 일요일"')
       + i('storePhone', '가게 전화 (손님에게 공개, 선택)', 20, ' type="tel" inputmode="tel"')
-      + '<label class="fld">점포 소개<textarea data-s="description" maxlength="1000" rows="3">' + esc(s.description || '') + '</textarea></label>';
+      + '<label class="fld">점포 소개·이야기<textarea data-s="description" maxlength="1000" rows="4">' + esc(s.description || '') + '</textarea></label>';
+  }
+  function introFields(s) {
+    s = s || {};
+    return '<label class="fld">한 줄 소개<input data-s="tagline" maxlength="80" value="' + esc(s.tagline || '') + '" placeholder="예: 직접 담근 반찬을 팝니다"></label>'
+      + '<label class="fld">가게 이야기<textarea data-s="description" maxlength="1000" rows="5" placeholder="손님에게 들려주고 싶은 가게 이야기를 적어 주세요.">' + esc(s.description || '') + '</textarea></label>'
+      + '<label class="fld">영업시간<input data-s="hours" maxlength="200" value="' + esc(s.hours || '') + '" placeholder="예: 매일 08:00~19:00"></label>'
+      + '<label class="fld">휴무일<input data-s="closedDays" maxlength="120" value="' + esc(s.closedDays || '') + '" placeholder="예: 매월 첫째·셋째 일요일"></label>';
+  }
+  function contactFields(s) {
+    s = s || {};
+    return '<label class="fld">가게 전화 (손님에게 공개)<input data-s="storePhone" type="tel" inputmode="tel" maxlength="20" value="' + esc(s.storePhone || '') + '" placeholder="042-000-0000"></label>'
+      + '<label class="fld">위치·구역 안내<input data-s="location" maxlength="120" value="' + esc(s.location || '') + '" placeholder="예: 동문 입구에서 왼쪽 두 번째 골목"></label>';
   }
   function readStoreFields(root) {
     const o = {};
     STORE_FIELDS.forEach(k => { const el = root.querySelector('[data-s="' + k + '"]'); o[k] = el ? el.value.trim() : ''; });
     const errs = [];
-    if (!o.name) errs.push('점포 이름을 적어 주세요.');
+    if (root.querySelector('[data-s="name"]') && !o.name) errs.push('점포 이름을 적어 주세요.');
     if (o.storePhone && !/^[0-9+() -]{8,20}$/.test(o.storePhone)) errs.push('가게 전화는 숫자와 - 로 8~20자로 적어 주세요.');
     return { data: o, errs };
+  }
+  function storeWrite(base, extra) {
+    const s = base || {};
+    return {
+      name: String(s.name || '').slice(0, 60),
+      category: String(s.category || '').slice(0, 40),
+      location: String(s.location || '').slice(0, 120),
+      description: String(s.description || '').slice(0, 1000),
+      storePhone: String(s.storePhone || '').slice(0, 20),
+      hours: String(s.hours || '').slice(0, 200),
+      tagline: String(s.tagline || '').slice(0, 80),
+      closedDays: String(s.closedDays || '').slice(0, 120),
+      hasVoice: !!s.hasVoice,
+      hasStorePhoto: !!s.hasStorePhoto,
+      consent: !!s.consent,
+      published: !!(s.consent && s.published),
+      ...(extra || {})
+    };
+  }
+
+  // ---------- 초대코드 (원문은 저장하지 않음) ----------
+  function normalizeInvite(code) {
+    return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+  function formatInvite(code) {
+    const n = normalizeInvite(code);
+    return n.length === 10 ? n.slice(0, 5) + '-' + n.slice(5) : n;
+  }
+  function randomInvite() {
+    const a = new Uint8Array(10);
+    crypto.getRandomValues(a);
+    return [...a].map(b => INVITE_ALPH[b % INVITE_ALPH.length]).join('');
+  }
+  async function sha256hex(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function inviteHash(code) {
+    return sha256hex('munchang-invite:' + normalizeInvite(code));
+  }
+  function inviteJoinUrl(storeId, code) {
+    const u = new URL('merchant.html', location.href);
+    u.searchParams.set('store', storeId);
+    u.searchParams.set('code', formatInvite(code));
+    u.searchParams.delete('emu');
+    if (new URLSearchParams(location.search).has('emu')) u.searchParams.set('emu', '1');
+    return u.toString();
+  }
+  function parseCsv(text) {
+    const rows = [];
+    let row = [], cell = '', q = false;
+    const s = String(text || '').replace(/^\uFEFF/, '');
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (q) {
+        if (c === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else if (c !== '\r') cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(x => String(x).trim()));
+  }
+  function rosterFromCsv(text) {
+    const rows = parseCsv(text);
+    if (!rows.length) return { rows: [], errs: ['CSV 내용이 비어 있어요.'] };
+    const head = rows[0].map(x => String(x).trim());
+    const idx = (...names) => head.findIndex(h => names.some(n => h.replace(/\s/g, '').includes(n)));
+    let idI = idx('점포문서ID', '계정ID', 'storeId', 'id');
+    let nameI = idx('점포명', '가게이름', 'name');
+    let catI = idx('업종', 'category');
+    let start = 1;
+    if (idI < 0 || nameI < 0) {
+      if (rows[0].length >= 2 && /^[A-Za-z0-9_-]{1,40}$/.test(String(rows[0][0]).trim())) {
+        idI = 0; nameI = 1; catI = rows[0].length > 2 ? 2 : -1; start = 0;
+      } else return { rows: [], errs: ['첫 줄에 계정ID(또는 점포문서ID)와 점포명이 있어야 해요.'] };
+    }
+    const out = [], errs = [], seen = new Set();
+    for (let i = start; i < rows.length; i++) {
+      const id = String(rows[i][idI] || '').trim();
+      const name = String(rows[i][nameI] || '').trim();
+      const category = catI >= 0 ? String(rows[i][catI] || '').trim() : '';
+      if (!id && !name) continue;
+      if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) { errs.push((i + 1) + '행: 계정 ID 형식이 맞지 않아요.'); continue; }
+      if (!name || name.length > 60) { errs.push((i + 1) + '행: 점포 이름을 1~60자로 적어 주세요.'); continue; }
+      if (seen.has(id)) { errs.push((i + 1) + '행: 계정 ID ' + id + ' 가 중복이에요.'); continue; }
+      seen.add(id);
+      out.push({ id, name, category: category.slice(0, 40) });
+    }
+    if (!out.length && !errs.length) errs.push('등록할 점포가 없어요.');
+    return { rows: out, errs };
+  }
+
+  // ---------- 음성 소개 ----------
+  const safeAudio = (s, mime) => {
+    if (typeof s !== 'string' || s.length < 100 || s.length > AUDIO_MAX) return '';
+    if (!/^data:audio\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(s)) return '';
+    if (mime && !/^audio\//.test(mime)) return '';
+    return s;
+  };
+  function pickRecorderMime() {
+    const cands = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'];
+    if (!window.MediaRecorder) return '';
+    return cands.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || '';
+  }
+  function encodeWav8k(samples) {
+    const n = samples.length;
+    const buf = new ArrayBuffer(44 + n);
+    const v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    w(36, 'data'); v.setUint32(40, n, true);
+    const out = new Uint8Array(buf, 44);
+    for (let i = 0; i < n; i++) {
+      const x = Math.max(-1, Math.min(1, samples[i]));
+      out[i] = Math.round((x + 1) * 127.5);
+    }
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+  function blobToDataUrl(blob) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result || ''));
+      r.onerror = () => rej(new Error('음성 파일을 읽지 못했어요.'));
+      r.readAsDataURL(blob);
+    });
+  }
+  async function compressVoice(blob) {
+    if (!blob) throw new Error('녹음된 소리가 없어요.');
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('이 브라우저는 음성 처리를 지원하지 않아요. 다른 휴대폰에서 다시 해 주세요.');
+    const ctx = new AC();
+    try {
+      const raw = await blob.arrayBuffer();
+      const audio = await ctx.decodeAudioData(raw.slice(0));
+      const duration = Math.min(VOICE_SECS, audio.duration || 0);
+      if (duration < 0.4) throw new Error('녹음이 너무 짧아요. 1초 이상 말씀해 주세요.');
+      const frames = Math.max(1, Math.ceil(duration * 8000));
+      const ch0 = audio.getChannelData(0);
+      const ch1 = audio.numberOfChannels > 1 ? audio.getChannelData(1) : null;
+      const ratio = audio.sampleRate / 8000;
+      const samples = new Float32Array(frames);
+      for (let i = 0; i < frames; i++) {
+        const src = Math.min(ch0.length - 1, Math.floor(i * ratio));
+        samples[i] = ch1 ? (ch0[src] + ch1[src]) / 2 : ch0[src];
+      }
+      const wav = encodeWav8k(samples);
+      const data = await blobToDataUrl(wav);
+      if (!safeAudio(data, 'audio/wav')) throw new Error('음성 파일이 너무 커요. 조금 더 짧게 녹음해 주세요.');
+      return { data, mime: 'audio/wav', duration: Math.max(1, Math.round(duration)) };
+    } finally {
+      try { await ctx.close(); } catch (e) {}
+    }
+  }
+  async function voiceFromFile(file) {
+    if (!file) throw new Error('음성 파일을 골라 주세요.');
+    if (file.size > AUDIO_FILE_MAX) throw new Error('음성 파일은 2MB 이하로 올려 주세요.');
+    const type = file.type || '';
+    if (type && !/^audio\//.test(type) && !/\.(mp3|m4a|wav|ogg|webm|aac|mp4)$/i.test(file.name || '')) {
+      throw new Error('음성 파일(mp3, m4a, wav 등)을 골라 주세요.');
+    }
+    return compressVoice(file);
+  }
+  async function loadAudio(fb, storeId) {
+    try {
+      const s = await fb.fs.getDoc(fb.fs.doc(fb.db, 'stores', storeId, 'audio', 'intro'));
+      if (!s.exists()) return null;
+      const d = s.data();
+      const data = safeAudio(d.data, d.mime);
+      return data ? { data, mime: d.mime || 'audio/wav', duration: d.duration || 0 } : null;
+    } catch (e) { return null; }
+  }
+  async function saveAudio(fb, uid, storeId, voice) {
+    const { fs, db } = fb;
+    const stamp = { updatedAt: fs.serverTimestamp(), updatedBy: uid };
+    await fs.setDoc(fs.doc(db, 'stores', storeId, 'audio', 'intro'), { data: voice.data, mime: voice.mime, duration: voice.duration | 0, ...stamp });
+    await fs.updateDoc(fs.doc(db, 'stores', storeId), { hasVoice: true, ...stamp });
+  }
+  async function deleteAudio(fb, uid, storeId) {
+    const { fs, db } = fb;
+    await fs.deleteDoc(fs.doc(db, 'stores', storeId, 'audio', 'intro'));
+    await fs.updateDoc(fs.doc(db, 'stores', storeId), { hasVoice: false, updatedAt: fs.serverTimestamp(), updatedBy: uid });
+  }
+  async function refreshStorePhotoFlag(fb, uid, storeId) {
+    let has = false;
+    for (const id of STORE_PHOTO_IDS) {
+      const url = await loadPhoto(fb, storeId, id);
+      if (url) { has = true; break; }
+    }
+    await fb.fs.updateDoc(fb.fs.doc(fb.db, 'stores', storeId), { hasStorePhoto: has, updatedAt: fb.fs.serverTimestamp(), updatedBy: uid });
+    return has;
   }
   function productCard(sid, id, p, actions) {
     return '<article class="pcard' + (p.available === false ? ' soldout' : '') + '" data-pid="' + esc(id) + '">'
@@ -224,5 +439,8 @@
       + '<div class="pact">' + (actions || '') + '</div></article>';
   }
   window.MStore = { esc, won, priceText, newId, boot, errText, resizePhoto, safePhoto, productForm, bindProductForm, readProductForm,
-    saveProduct, deleteProduct, loadPhoto, fillThumbs, storeFields, readStoreFields, productCard, PHOTO_MAX, QA_MAX, EMU };
+    saveProduct, deleteProduct, loadPhoto, fillThumbs, storeFields, introFields, contactFields, readStoreFields, storeWrite, productCard,
+    normalizeInvite, formatInvite, randomInvite, inviteHash, inviteJoinUrl, parseCsv, rosterFromCsv,
+    pickRecorderMime, compressVoice, voiceFromFile, loadAudio, saveAudio, deleteAudio, refreshStorePhotoFlag, safeAudio,
+    PHOTO_MAX, AUDIO_MAX, VOICE_SECS, STORE_PHOTO_IDS, INVITE_DAYS, QA_MAX, EMU };
 })();

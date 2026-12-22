@@ -104,11 +104,11 @@ function answer(q) {
 const SL = () => lang == 'en' ? {
   quick: 'Shops', loading: 'Loading shops…', none: 'Shop and product information is being prepared (coming soon). Please ask the merchants association (042-272-8903).',
   head: 'Shops in the guide', pick: 'Tap a shop to see its products.', noProducts: 'No products listed yet.', sold: 'Sold out', ask: 'Ask for price',
-  more: 'Other products here', all: 'All shops', note: 'Information comes from each shop. Prices can change.', notFound: 'I could not find a matching product.', fail: 'Could not load shop information. Please try again later.', hours: 'Hours', where: 'Location', tel: 'Phone'
+  more: 'Other products here', all: 'All shops', note: 'Information comes from each shop. Prices can change.', notFound: 'I could not find a matching product.', fail: 'Could not load shop information. Please try again later.', hours: 'Hours', closed: 'Closed', where: 'Location', tel: 'Phone', voice: 'Listen to the owner', photos: 'Shop photos'
 } : {
   quick: '점포·상품', loading: '점포 정보를 불러오는 중…', none: '점포·상품 정보는 준비 중이에요. 궁금한 점은 상인회(042-272-8903)에 물어봐 주세요.',
   head: '안내 중인 점포', pick: '점포를 누르면 상품을 볼 수 있어요.', noProducts: '아직 올라온 상품이 없어요.', sold: '품절', ask: '가격 문의',
-  more: '이 점포 다른 상품', all: '점포 전체 보기', note: '정보는 각 점포가 알려 준 내용이에요. 가격은 바뀔 수 있어요.', notFound: '찾는 상품을 못 찾았어요.', fail: '점포 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.', hours: '영업시간', where: '위치', tel: '전화'
+  more: '이 점포 다른 상품', all: '점포 전체 보기', note: '정보는 각 점포가 알려 준 내용이에요. 가격은 바뀔 수 있어요.', notFound: '찾는 상품을 못 찾았어요.', fail: '점포 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.', hours: '영업시간', closed: '휴무일', where: '위치', tel: '전화', voice: '사장님 음성 소개 듣기', photos: '가게 사진'
 };
 let catalogP = null, catalogAt = 0;
 function loadCatalog() {
@@ -170,13 +170,44 @@ function showStore(id) {
     const s = cat.stores.find(x => x.id == id);
     if (!s) return showStores();
     const ps = cat.products.filter(p => p.storeId == id);
-    const info = [s.location && SL().where + ': ' + s.location, s.hours && SL().hours + ': ' + s.hours].filter(Boolean).map(x => '<p class="s">' + esc(x) + '</p>').join('')
+    const info = [s.location && SL().where + ': ' + s.location, s.hours && SL().hours + ': ' + s.hours, s.closedDays && SL().closed + ': ' + s.closedDays].filter(Boolean).map(x => '<p class="s">' + esc(x) + '</p>').join('')
       + (s.storePhone ? '<p class="s">' + SL().tel + ': <a class="tel" href="tel:' + esc(s.storePhone.replace(/[^0-9+]/g, '')) + '">' + esc(s.storePhone) + '</a></p>' : '');
-    const d = add('<p><b>🏪 ' + esc(s.name) + '</b>' + (s.category ? ' <span class="s">' + esc(s.category) + '</span>' : '') + '</p>' + (s.description ? '<p>' + esc(s.description) + '</p>' : '') + info
+    const covers = s.hasStorePhoto ? '<div class="storephotos" data-covers="' + esc(s.id) + '"><p class="s">' + esc(SL().photos) + '</p></div>' : '';
+    const voice = s.hasVoice ? '<div class="voiceplay"><p><b>🔊 ' + esc(SL().voice) + '</b></p><audio controls preload="none" data-voice="' + esc(s.id) + '"></audio></div>' : '';
+    const d = add('<p><b>🏪 ' + esc(s.name) + '</b>' + (s.category ? ' <span class="s">' + esc(s.category) + '</span>' : '') + '</p>'
+      + (s.tagline ? '<p><b>' + esc(s.tagline) + '</b></p>' : '')
+      + (s.description ? '<p>' + esc(s.description) + '</p>' : '') + info + covers + voice
       + (ps.length ? ps.map(p => productHTML(p)).join('') : '<p class="s">' + esc(SL().noProducts) + '</p>')
       + '<p class="s">' + esc(SL().note) + '</p><div class="btns">' + btn('stores', SL().all) + btn('home', L().home) + '</div>');
     fillPhotos(d);
+    fillStoreMedia(d);
   });
+}
+async function fillStoreMedia(el) {
+  const c = await cloud();
+  if (!c || !el) return;
+  const box = el.querySelector('[data-covers]');
+  if (box) {
+    for (const pid of ['cover1', 'cover2', 'cover3']) {
+      try {
+        const s = await c.fs.getDoc(c.fs.doc(c.db, 'stores', box.dataset.covers, 'photos', pid));
+        const u = s.exists() ? s.data().data : '';
+        if (typeof u == 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u)) {
+          const img = document.createElement('img');
+          img.className = 'prodimg'; img.alt = SL().photos; img.src = u;
+          box.appendChild(img);
+        }
+      } catch (e) { /* 사진 없이 보여 준다 */ }
+    }
+  }
+  const au = el.querySelector('audio[data-voice]');
+  if (au) {
+    try {
+      const s = await c.fs.getDoc(c.fs.doc(c.db, 'stores', au.dataset.voice, 'audio', 'intro'));
+      const u = s.exists() ? s.data().data : '';
+      if (typeof u == 'string' && /^data:audio\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(u)) au.src = u;
+    } catch (e) { /* 음성 없이 보여 준다 */ }
+  }
 }
 // 질문 글자를 낱말로 나누고 흔한 조사·어미를 떼어 낸다
 function words(s) {
