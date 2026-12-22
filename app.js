@@ -327,7 +327,7 @@ function noticeLine() {
   if (lang == 'en') return 'Parcel cut-off ' + cut + (checked ? ' · Parking info ' + checked : '');
   return '시외 택배 마감 ' + cut + (checked ? ' · 주차 확인 ' + checked : '');
 }
-let noticesRaw = null, noticeOpenId = '';
+let noticesRaw = null, noticeOpenId = '', noticeExpanded = false;
 function pickText(v) {
   if (v == null) return '';
   if (typeof v === 'string') return v.trim();
@@ -365,13 +365,16 @@ function fallbackNotices() {
   const cut = (P && P.cutoff && P.cutoff.time) || (D.parcel_info.cutoff && D.parcel_info.cutoff.time) || '';
   const list = [];
   const adminNotice = P && P.notice ? pickText(P.notice) : '';
-  if (adminNotice) list.push({ id: 'parcel-admin', title: en ? 'Parcel notice' : '택배 공지', body: adminNotice, date: '', badge: en ? 'Parcel' : '택배', isNew: false });
+  if (adminNotice) list.push({ id: 'parcel-admin', title: en ? 'Parcel notice' : '택배 공지', summary: adminNotice, body: adminNotice, date: '', badge: en ? 'Parcel' : '택배', isNew: false, clamp: true });
   list.push({
     id: 'parcel-cutoff',
-    title: en ? 'Out-of-town parcel cut-off ' + cut : '시외 택배 접수 마감 ' + cut,
-    body: en
-      ? 'Out-of-town parcel drop-off closes at ' + cut + '. Fees are for items packed in a box. Over 15 kg: ask the merchants association.'
-      : '시외 택배 접수는 ' + cut + '에 마감합니다. 요금은 박스(상자)에 포장된 물품 기준입니다. 15kg 초과는 상인회에 문의해 주세요.',
+    title: en ? 'Out-of-town parcel cut-off' : '시외 택배 접수 마감',
+    summary: en ? 'Drop-off closes at the time below.' : '시외 택배는 아래 시각에 접수가 마감됩니다.',
+    facts: [
+      { k: en ? 'Cut-off' : '마감', v: cut, em: true },
+      { k: en ? 'Fee basis' : '요금', v: en ? 'Items packed in a box. Over 15 kg: ask us.' : '박스(상자) 포장 기준. 15kg 초과는 상인회 문의' },
+      { k: en ? 'Phone' : '문의', v: en ? '+82-42-272-8903' : '042-272-8903', em: true, tel: true }
+    ],
     date: '',
     badge: en ? 'Parcel' : '택배',
     isNew: false
@@ -381,15 +384,27 @@ function fallbackNotices() {
   if (park) list.push({
     id: 'parking',
     title: en ? 'Public parking guide' : '공영주차장 이용 안내',
-    body: (en ? park.answer.en : park.answer.ko).map(line => line.replace('{{parking_now}}', parkingNow())).join('\n'),
+    summary: en ? 'Lots 1 and 2 are unattended and open 24 hours.' : '제1·제2공영주차장은 24시간 무인으로 운영합니다.',
+    facts: [
+      { k: en ? 'Lots 1 & 2' : '제1·제2공영주차장', v: en ? 'Unattended, open 24 h. 1 hour free with a shop voucher.' : '24시간 무인 운영 (점포 이용 시 1시간 무료 할인권)' },
+      { k: en ? 'Free hours' : '무료 시간', v: en ? 'Sundays and public holidays. Also free after 20:00 on weekdays and after 14:00 on Saturday.' : '일요일·공휴일 무료 / 평일 20시·토 14시 이후 무료' },
+      { k: en ? 'Roadside & riverside' : '노상·천변주차장', v: en ? 'Free to use.' : '무료 이용 가능' }
+    ],
+    more: 'parking',
+    moreLabel: en ? 'See full parking guide' : '전체 주차 안내 보기',
     date: checked,
     badge: en ? 'Parking' : '주차',
     isNew: false
   });
   list.push({
     id: 'contact',
-    title: en ? 'Merchants association +82-42-272-8903' : '상인회 문의 042-272-8903',
-    body: (en ? D.disclaimer.en : D.disclaimer.ko) + '\n' + (en ? 'Address: ' : '주소: ') + (en ? D.meta.address_en : D.meta.address) + '\n' + (en ? 'Phone: +82-42-272-8903' : '전화: ' + D.meta.phone),
+    title: en ? 'Merchants association' : '상인회 안내',
+    summary: en ? 'This guide is unofficial. Confirm important details with the association or the shop.' : '이 안내는 상인회 공식 서비스가 아닙니다. 중요한 내용은 상인회나 점포에 확인해 주세요.',
+    facts: [
+      { k: en ? 'Phone' : '전화', v: en ? '+82-42-272-8903' : '042-272-8903', em: true, tel: true },
+      { k: en ? 'Address' : '주소', v: en ? D.meta.address_en : D.meta.address },
+      { k: en ? 'Operator' : '운영', v: en ? 'Unofficial guide by Jsquare' : 'Jsquare가 운영하는 비공식 안내' }
+    ],
     date: '',
     badge: en ? 'Guide' : '안내',
     isNew: false
@@ -423,6 +438,26 @@ function renderNotices() {
   if ($('#noticeList')) $('#noticeList').innerHTML = list.slice(0, 3).map(n => noticeItemHTML(n, false)).join('');
   if ($('#noticeSheet') && !$('#noticeSheet').hidden) renderNoticeSheet();
 }
+function factValueHTML(f) {
+  const text = f.em ? '<b>' + esc(f.v) + '</b>' : esc(f.v);
+  if (!f.tel) return text;
+  const href = String(f.v).indexOf('+82') === 0 ? 'tel:+82422728903' : 'tel:+82422728903';
+  return '<a class="tel" href="' + href + '">' + text + '</a>';
+}
+function noticeIsLong(n) {
+  const body = String(n.body || n.summary || '');
+  return n.clamp || body.length > 90 || body.split('\n').length > 3;
+}
+function noticeDetailHTML(cur) {
+  const meta = `<span class="notice-meta"><span class="n-badge">${esc(noticeBadgeText(cur))}</span>${cur.date ? `<time datetime="${esc(cur.date)}">${esc(cur.date)}</time>` : ''}</span>`;
+  if (cur.facts && cur.facts.length) {
+    return `<article class="notice-detail">${meta}<h3>${esc(cur.title)}</h3><p class="notice-lead">${esc(cur.summary || '')}</p><dl class="notice-facts">${cur.facts.map(f => `<div><dt>${esc(f.k)}</dt><dd>${factValueHTML(f)}</dd></div>`).join('')}</dl>${cur.more ? `<button type="button" class="notice-more" data-notice-go="${esc(cur.more)}">${esc(cur.moreLabel)}</button>` : ''}</article>`;
+  }
+  const body = cur.body || cur.summary || '';
+  const long = noticeIsLong(cur);
+  const open = !long || noticeExpanded;
+  return `<article class="notice-detail">${meta}<h3>${esc(cur.title)}</h3>${cur.summary && cur.summary !== body ? `<p class="notice-lead">${esc(cur.summary)}</p>` : ''}<p class="notice-body${open ? '' : ' clamp'}">${esc(body)}</p>${long ? `<button type="button" class="notice-more" data-notice-expand>${esc(noticeExpanded ? (lang == 'en' ? 'Show less' : '접기') : (lang == 'en' ? 'Read more' : '더 보기'))}</button>` : ''}</article>`;
+}
 function renderNoticeSheet() {
   const list = currentNotices();
   const cur = list.find(n => n.id === noticeOpenId) || list[0];
@@ -430,13 +465,14 @@ function renderNoticeSheet() {
   noticeOpenId = cur.id;
   $('#noticeSheetTitle').textContent = lang == 'en' ? 'Notices' : '공지';
   $('#noticeClose').setAttribute('aria-label', lang == 'en' ? 'Close notices' : '공지 닫기');
-  $('#noticeSheetBody').innerHTML = `<article class="notice-detail"><span class="notice-meta"><span class="n-badge">${esc(noticeBadgeText(cur))}</span>${cur.date ? `<time datetime="${esc(cur.date)}">${esc(cur.date)}</time>` : ''}</span><h3>${esc(cur.title)}</h3><p>${esc(cur.body)}</p></article>`
-    + list.map(n => noticeItemHTML(n, n.id === cur.id)).join('');
+  $('#noticeSheetBody').innerHTML = noticeDetailHTML(cur) + list.map(n => noticeItemHTML(n, n.id === cur.id)).join('');
 }
 function openNotice(id) {
   const list = currentNotices();
   if (!list.length) return;
-  noticeOpenId = (!id || id === 'latest' || id === 'all') ? list[0].id : id;
+  const next = (!id || id === 'latest' || id === 'all') ? list[0].id : id;
+  if (next !== noticeOpenId) noticeExpanded = false;
+  noticeOpenId = next;
   renderNoticeSheet();
   $('#noticeSheet').hidden = false;
   $('#noticeClose').focus();
@@ -602,6 +638,9 @@ document.addEventListener('click', e => {
   const act = e.target.closest('[data-act]');
   if (act && act.dataset.act !== 'sms') { e.preventDefault(); handleAct(act); return; }
   if (e.target.closest('#noticeClose') || e.target.id === 'noticeSheet') { closeNotice(); return; }
+  if (e.target.closest('[data-notice-expand]')) { noticeExpanded = !noticeExpanded; renderNoticeSheet(); return; }
+  const noticeGo = e.target.closest('[data-notice-go]');
+  if (noticeGo) { closeNotice(); goNav(noticeGo.dataset.noticeGo); return; }
   const noticeBtn = e.target.closest('[data-notice]');
   if (noticeBtn) { e.preventDefault(); openNotice(noticeBtn.dataset.notice); return; }
   const nav = e.target.closest('[data-nav]');
