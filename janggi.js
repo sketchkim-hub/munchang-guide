@@ -10,8 +10,12 @@
   const MUTE_KEY = 'munchang_janggi_muted';
   const VALUE = { K: 0, R: 13, C: 7, H: 5, E: 3, A: 3, P: 2 };
   const LABEL = {
-    1: { K: '楚', R: '車', C: '包', H: '馬', E: '象', A: '士', P: '兵' },
-    2: { K: '漢', R: '車', C: '包', H: '馬', E: '象', A: '士', P: '卒' }
+    1: { K: '楚', R: '車', C: '包', H: '馬', E: '象', A: '士', P: '卒' },
+    2: { K: '漢', R: '車', C: '包', H: '馬', E: '象', A: '士', P: '兵' }
+  };
+  const NAME = {
+    1: { K: '초', R: '차', C: '포', H: '마', E: '상', A: '사', P: '졸' },
+    2: { K: '한', R: '차', C: '포', H: '마', E: '상', A: '사', P: '병' }
   };
   const FORMATIONS = {
     masang: { id: 'masang', name: '마상마상', nick: '오른상', files: ['R', 'H', 'E', 'A', null, 'A', 'E', 'H', 'R'] },
@@ -317,7 +321,7 @@
   }
 
   const Rules = {
-    ROWS, COLS, CHO, HAN, VALUE, LABEL, FORMATIONS, FORM_ORDER,
+    ROWS, COLS, CHO, HAN, VALUE, LABEL, NAME, FORMATIONS, FORM_ORDER,
     emptyBoard, cloneBoard, setupBoard, inb, other, sideName,
     inPalace, palaceLinks, findKing, pseudoMoves, legalMovesFrom, allLegalMoves,
     pieceMovesOnly, applyMove, inCheck, isCheckmate, isBikjang, materialScore, capturedBy
@@ -661,7 +665,11 @@
     else if (S.thinking) $('hint').textContent = '컴퓨터가 다음 수를 고르고 있어요.';
     else if (check) $('hint').textContent = '장군입니다. 궁을 지키거나 멍군하세요.';
     else if (bik) $('hint').textContent = '빅장입니다. 계속 두거나 빅장 선언으로 비길 수 있어요.';
-    else if (S.selected) $('hint').textContent = '초록 점이나 빨간 테두리 칸을 눌러 두세요.';
+    else if (S.selected) {
+      const piece = S.board[S.selected.r][S.selected.c];
+      const who = piece ? NAME[piece.side][piece.type] : '말';
+      $('hint').textContent = who + ' · 초록 점이나 빨간 테두리 칸을 눌러 두세요.';
+    }
     else if (humanTurn()) $('hint').textContent = '내 말을 누른 뒤 갈 칸을 누르세요. 급하지 않으면 한 수 쉼도 됩니다.';
     else $('hint').textContent = '상대 차례예요.';
   }
