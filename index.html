@@ -13,11 +13,12 @@
 <p class="home-back" id="homeBack" hidden><button type="button" id="homeBackBtn">← 큰 버튼 첫 화면</button></p>
 
 <section id="home" class="home" aria-label="문창가이드 첫 화면">
-<div class="notice" role="status">
-<span class="notice-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10v4h3l5 3V7l-5 3H5z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/></svg></span>
+<button type="button" class="notice" id="noticeBar" data-notice="latest" aria-haspopup="dialog">
+<span class="n-badge" id="noticeBadge">공지</span>
 <p id="noticeText">문창전통시장 안내를 불러오는 중…</p>
 <time id="todayDate" datetime=""></time>
-</div>
+<span class="notice-go" aria-hidden="true">›</span>
+</button>
 <div class="bento">
 <button type="button" class="tile tile-ai" data-nav="chat">
 <span class="tile-badge ai" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16.2V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v5.1a2.8 2.8 0 0 1-2.8 2.8H9.2L5 18.4z"/></svg></span>
@@ -39,6 +40,10 @@
 <span class="tile-desc">투호·오목·알까기</span>
 </button>
 </div>
+<section class="notice-card" id="noticeCard" aria-labelledby="noticeCardTitle">
+<div class="notice-card-head"><h2 id="noticeCardTitle">최신 공지 알림</h2><button type="button" class="notice-all" data-notice="all">전체</button></div>
+<div id="noticeList"></div>
+</section>
 <nav class="strip" aria-label="바로가기">
 <button type="button" data-nav="archive">디지털 역사관</button>
 <button type="button" data-nav="foreign_en">외국인 안내(EN)</button>
@@ -63,6 +68,13 @@
 <div id="quick" hidden></div>
 <form id="ask" hidden><input id="q" autocomplete="off" placeholder="궁금한 걸 적어 주세요 (예: 주차)"><button>보내기</button></form>
 <footer id="disc" hidden></footer>
+
+<div id="noticeSheet" class="notice-sheet" hidden>
+<div class="notice-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="noticeSheetTitle">
+<div class="notice-sheet-head"><b id="noticeSheetTitle">공지</b><button type="button" id="noticeClose" class="iconbtn dark" aria-label="공지 닫기"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div id="noticeSheetBody"></div>
+</div>
+</div>
 
 <div id="menuPanel" class="menu-panel" hidden>
 <div class="menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle">

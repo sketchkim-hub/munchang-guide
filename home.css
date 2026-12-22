@@ -10,10 +10,29 @@ header.topbar .brand span{display:block;font-size:13px;color:#D6E2F2;margin-top:
 .iconbtn.dark{background:#EEF3FA;color:#0F294D;box-shadow:none}
 #home{display:none;flex-direction:column;gap:12px;padding:0 12px 18px;flex:1;overflow-y:auto}
 #home>*{flex-shrink:0}
-.notice{display:flex;align-items:center;gap:8px;margin:0 -12px;padding:10px 12px;min-height:48px;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04)),#14325C;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
-.notice-ico{flex:0 0 auto;width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.14);display:inline-flex;align-items:center;justify-content:center}
-.notice p{margin:0;flex:1;font-size:15px;line-height:1.35;color:#F8FAFC}
-.notice time{flex:0 0 auto;font-size:15px;font-weight:800;white-space:nowrap;color:#fff}
+.notice{display:flex;align-items:center;gap:8px;width:calc(100% + 24px);margin:0 -12px;padding:10px 12px;min-height:48px;border:0;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04)),#14325C;box-shadow:inset 0 1px 0 rgba(255,255,255,.14);font:inherit;text-align:left;cursor:pointer}
+.n-badge{flex:0 0 auto;border-radius:999px;background:#1D4ED8;color:#fff;font-size:12px;font-weight:800;padding:3px 8px;letter-spacing:.02em}
+.notice p{margin:0;flex:1;min-width:0;font-size:15px;line-height:1.35;color:#F8FAFC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notice time{flex:0 0 auto;font-size:13px;font-weight:800;white-space:nowrap;color:#fff}
+.notice-go{flex:0 0 auto;font-size:22px;line-height:1;color:#fff;font-weight:700}
+.notice-card{background:#fff;border:1px solid #E6ECF4;border-radius:18px;padding:12px;box-shadow:0 4px 16px rgba(15,41,77,.06)}
+.notice-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.notice-card h2{margin:0;font-size:18px;color:#111827}
+.notice-all{min-height:40px;border:0;background:transparent;color:#1D4ED8;font:inherit;font-size:15px;font-weight:800;padding:6px 4px}
+.notice-item{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:64px;margin:0;padding:10px 4px;border:0;border-top:1px solid #E6ECF4;background:transparent;color:#111827;font:inherit;text-align:left;cursor:pointer}
+.notice-item:first-child{border-top:0}
+.notice-meta{display:flex;align-items:center;gap:8px}
+.notice-meta time{font-size:13px;color:#5B6779;font-weight:700}
+.notice-item strong{font-size:16px;line-height:1.35;color:#111827}
+.notice-sheet{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:24;display:flex;align-items:flex-end;justify-content:center}
+.notice-sheet-panel{width:min(100%,640px);max-height:86vh;background:#fff;border-radius:22px 22px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));overflow:auto;box-shadow:0 -8px 28px rgba(15,41,77,.16)}
+.notice-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.notice-sheet-head b{font-size:20px;color:#111827}
+.notice-detail{background:#F4F6FA;border:1px solid #E6ECF4;border-radius:16px;padding:12px;margin-bottom:10px}
+.notice-detail h3{margin:6px 0 8px;font-size:20px;line-height:1.35;color:#111827}
+.notice-detail p{margin:0;white-space:pre-line;font-size:16px;line-height:1.55;color:#111827}
+.notice-sheet .notice-item{padding-left:2px;padding-right:2px}
+.notice-sheet .notice-item.on strong{color:#1D4ED8}
 .bento{display:grid;grid-template-columns:1.15fr 1fr 1fr;grid-template-rows:minmax(112px,1fr) minmax(112px,1fr);gap:10px;min-height:248px}
 .tile{border:1px solid #E6ECF4;border-radius:22px;padding:14px 12px;text-align:left;font:inherit;color:#111827;background:#fff;box-shadow:0 4px 16px rgba(15,41,77,.06);display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:112px}
 .tile strong{font-size:20px;line-height:1.2;color:#111827;letter-spacing:-.02em}
@@ -110,6 +129,7 @@ body.merchant .mtabs button.on{background:#1D4ED8;color:#fff;border-color:#1D4ED
 .tile-ai strong{font-size:22px}
 .strip button,.strip a{font-size:13px}
 .notice p,.notice time{font-size:13px}
+.notice time{display:none}
 }
 @media (min-width:640px){
 .bento{min-height:280px}

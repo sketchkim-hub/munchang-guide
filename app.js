@@ -319,11 +319,140 @@ function todayLabel() {
   return lang == 'en' ? `${+n.m}.${+n.d} ${weekdayEn(n.dow)}` : `${+n.m}.${+n.d} ${weekdayKo(n.dow)}`;
 }
 function noticeLine() {
+  const list = currentNotices();
+  if (list.length) return list[0].title;
   if (!D) return L().noticeWait;
   const cut = (P && P.cutoff && P.cutoff.time) || (D.parcel_info.cutoff && D.parcel_info.cutoff.time) || '';
   const checked = String(D.meta.last_checked || '').replace(/\s*\(.*\)\s*$/, '');
   if (lang == 'en') return 'Parcel cut-off ' + cut + (checked ? ' · Parking info ' + checked : '');
   return '시외 택배 마감 ' + cut + (checked ? ' · 주차 확인 ' + checked : '');
+}
+let noticesRaw = null, noticeOpenId = '';
+function pickText(v) {
+  if (v == null) return '';
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'object') return String((lang == 'en' ? (v.en || v.ko) : (v.ko || v.en)) || '').trim();
+  return '';
+}
+function noticeDateValue(v) {
+  if (!v) return '';
+  let d = null;
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+  if (typeof v.toDate === 'function') d = v.toDate();
+  else if (typeof v.seconds === 'number') d = new Date(v.seconds * 1000);
+  else if (v instanceof Date) d = v;
+  if (!d || isNaN(d.getTime())) return typeof v === 'string' ? v.trim() : '';
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+function normalizeNotice(id, data) {
+  if (!data || data.published === false || data.public === false || data.hidden === true) return null;
+  const title = pickText(data.title) || pickText(data.subject) || pickText(data.headline);
+  const body = pickText(data.body) || pickText(data.content) || pickText(data.text) || pickText(data.message);
+  if (!title && !body) return null;
+  const date = noticeDateValue(data.date || data.publishedAt || data.createdAt || data.updatedAt);
+  return {
+    id: String(id),
+    title: title || body.slice(0, 42),
+    body: body || title,
+    date,
+    badge: pickText(data.badge) || pickText(data.category) || (lang == 'en' ? 'Notice' : '공지'),
+    isNew: data.isNew === true || data.new === true
+  };
+}
+function fallbackNotices() {
+  if (!D) return [];
+  const en = lang == 'en';
+  const cut = (P && P.cutoff && P.cutoff.time) || (D.parcel_info.cutoff && D.parcel_info.cutoff.time) || '';
+  const list = [];
+  const adminNotice = P && P.notice ? pickText(P.notice) : '';
+  if (adminNotice) list.push({ id: 'parcel-admin', title: en ? 'Parcel notice' : '택배 공지', body: adminNotice, date: '', badge: en ? 'Parcel' : '택배', isNew: false });
+  list.push({
+    id: 'parcel-cutoff',
+    title: en ? 'Out-of-town parcel cut-off ' + cut : '시외 택배 접수 마감 ' + cut,
+    body: en
+      ? 'Out-of-town parcel drop-off closes at ' + cut + '. Fees are for items packed in a box. Over 15 kg: ask the merchants association.'
+      : '시외 택배 접수는 ' + cut + '에 마감합니다. 요금은 박스(상자)에 포장된 물품 기준입니다. 15kg 초과는 상인회에 문의해 주세요.',
+    date: '',
+    badge: en ? 'Parcel' : '택배',
+    isNew: false
+  });
+  const park = item('parking');
+  const checked = String(D.meta.last_checked || '').replace(/\s*\(.*\)\s*$/, '');
+  if (park) list.push({
+    id: 'parking',
+    title: en ? 'Public parking guide' : '공영주차장 이용 안내',
+    body: (en ? park.answer.en : park.answer.ko).map(line => line.replace('{{parking_now}}', parkingNow())).join('\n'),
+    date: checked,
+    badge: en ? 'Parking' : '주차',
+    isNew: false
+  });
+  list.push({
+    id: 'contact',
+    title: en ? 'Merchants association +82-42-272-8903' : '상인회 문의 042-272-8903',
+    body: (en ? D.disclaimer.en : D.disclaimer.ko) + '\n' + (en ? 'Address: ' : '주소: ') + (en ? D.meta.address_en : D.meta.address) + '\n' + (en ? 'Phone: +82-42-272-8903' : '전화: ' + D.meta.phone),
+    date: '',
+    badge: en ? 'Guide' : '안내',
+    isNew: false
+  });
+  return list;
+}
+function currentNotices() {
+  if (noticesRaw && noticesRaw.length) {
+    const rows = noticesRaw.map(([id, data]) => normalizeNotice(id, data)).filter(Boolean)
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    if (rows.length) return rows;
+  }
+  return fallbackNotices();
+}
+function noticeBadgeText(n) {
+  if (!n) return lang == 'en' ? 'Notice' : '공지';
+  if (n.isNew) return 'NEW';
+  return n.badge || (lang == 'en' ? 'Notice' : '공지');
+}
+function noticeItemHTML(n, on) {
+  return `<button type="button" class="notice-item${on ? ' on' : ''}" data-notice="${esc(n.id)}"><span class="notice-meta"><span class="n-badge">${esc(noticeBadgeText(n))}</span>${n.date ? `<time datetime="${esc(n.date)}">${esc(n.date)}</time>` : ''}</span><strong>${esc(n.title)}</strong></button>`;
+}
+function renderNotices() {
+  const list = currentNotices();
+  const latest = list[0];
+  if ($('#noticeText')) $('#noticeText').textContent = latest ? latest.title : noticeLine();
+  if ($('#noticeBadge')) $('#noticeBadge').textContent = latest ? noticeBadgeText(latest) : (lang == 'en' ? 'Notice' : '공지');
+  if ($('#noticeCardTitle')) $('#noticeCardTitle').textContent = lang == 'en' ? 'Latest notices' : '최신 공지 알림';
+  const all = document.querySelector('.notice-all');
+  if (all) all.textContent = lang == 'en' ? 'All' : '전체';
+  if ($('#noticeList')) $('#noticeList').innerHTML = list.slice(0, 3).map(n => noticeItemHTML(n, false)).join('');
+  if ($('#noticeSheet') && !$('#noticeSheet').hidden) renderNoticeSheet();
+}
+function renderNoticeSheet() {
+  const list = currentNotices();
+  const cur = list.find(n => n.id === noticeOpenId) || list[0];
+  if (!cur) return;
+  noticeOpenId = cur.id;
+  $('#noticeSheetTitle').textContent = lang == 'en' ? 'Notices' : '공지';
+  $('#noticeClose').setAttribute('aria-label', lang == 'en' ? 'Close notices' : '공지 닫기');
+  $('#noticeSheetBody').innerHTML = `<article class="notice-detail"><span class="notice-meta"><span class="n-badge">${esc(noticeBadgeText(cur))}</span>${cur.date ? `<time datetime="${esc(cur.date)}">${esc(cur.date)}</time>` : ''}</span><h3>${esc(cur.title)}</h3><p>${esc(cur.body)}</p></article>`
+    + list.map(n => noticeItemHTML(n, n.id === cur.id)).join('');
+}
+function openNotice(id) {
+  const list = currentNotices();
+  if (!list.length) return;
+  noticeOpenId = (!id || id === 'latest' || id === 'all') ? list[0].id : id;
+  renderNoticeSheet();
+  $('#noticeSheet').hidden = false;
+  $('#noticeClose').focus();
+}
+function closeNotice() {
+  const sheet = $('#noticeSheet');
+  if (sheet) sheet.hidden = true;
+}
+async function listenNotices() {
+  const c = await cloud();
+  if (!c) return;
+  c.fs.onSnapshot(c.fs.collection(c.db, 'notices'), snap => {
+    noticesRaw = snap.docs.map(d => [d.id, d.data()]);
+    if (!noticesRaw.length) noticesRaw = null;
+    renderNotices();
+  }, () => { noticesRaw = null; renderNotices(); });
 }
 const SVG = {
   chat: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16.2V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v5.1a2.8 2.8 0 0 1-2.8 2.8H9.2L5 18.4z"/></svg>',
@@ -375,7 +504,7 @@ function renderHome() {
     dateEl.dateTime = n.y + '-' + n.m + '-' + n.d;
     dateEl.textContent = todayLabel();
   }
-  if ($('#noticeText')) $('#noticeText').textContent = noticeLine();
+  renderNotices();
   if ($('#brandTitle')) $('#brandTitle').textContent = L().brand;
   if ($('#brandSub')) $('#brandSub').textContent = L().brandSub;
   const ai = document.querySelector('.tile-ai');
@@ -472,6 +601,9 @@ function cloud() {
 document.addEventListener('click', e => {
   const act = e.target.closest('[data-act]');
   if (act && act.dataset.act !== 'sms') { e.preventDefault(); handleAct(act); return; }
+  if (e.target.closest('#noticeClose') || e.target.id === 'noticeSheet') { closeNotice(); return; }
+  const noticeBtn = e.target.closest('[data-notice]');
+  if (noticeBtn) { e.preventDefault(); openNotice(noticeBtn.dataset.notice); return; }
   const nav = e.target.closest('[data-nav]');
   if (nav) { e.preventDefault(); goNav(nav.dataset.nav); return; }
   const htab = e.target.closest('[data-htab]');
@@ -502,7 +634,7 @@ $('#tabChat').onclick = () => setTab('chat');
 $('#tabParcel').onclick = () => setTab('parcel');
 $('#tabTl').onclick = () => setTab('tl');
 $('#ask').onsubmit = e => { e.preventDefault(); const v = $('#q').value.trim(); if (v) { answer(v); $('#q').value = ''; } };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeNotice(); closeMenu(); } });
 window.addEventListener('hashchange', () => {
   if (!D) return;
   const h = location.hash.slice(1);
@@ -538,5 +670,6 @@ fetch('data.json').then(r => r.json()).then(async d => {
     refreshGuide();
     if (onHome()) renderHome();
   }, () => {});
+  listenNotices();
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
