@@ -31,6 +31,13 @@
       web: 'janggi.html'
     },
     {
+      id: 'tetris', icon: 'icons/games/tetris.svg', internal: true,
+      name: { ko: '테트리스', en: 'Tetris' },
+      desc: { ko: '떨어지는 블록을 옮겨 가로줄을 채우면 줄이 사라지는 블록 쌓기 게임이에요. 큰 버튼으로 쉽게 조작할 수 있어요.', en: 'Move falling blocks to fill rows and clear them. Large on-screen buttons make it easy to play.' },
+      play: null,
+      web: 'tetris.html'
+    },
+    {
       id: 'yacht', icon: 'icons/games/yacht.webp',
       name: { ko: 'TJCAR야찌', en: 'TJCAR Yacht' },
       desc: { ko: '주사위 5개를 굴려 13칸 점수판을 채우는 야찌 주사위 게임이에요.', en: 'A yacht dice game: roll 5 dice and fill a 13-box score sheet.' },
@@ -60,7 +67,7 @@
     try: '▶️ 바로 해보기', here: '▶️ 바로 해보기', ext: '앱 설치와 다른 게임의 바로 해보기는 새 창으로 열려요.', home: '처음으로'
   };
   const g = o => o[lang] ?? o.ko;
-  const GAME_RE = /게임|야찌|기름받이|길동이|꽃길\s*농장|\bgames?\b|yacht|yahtzee|oil\s*drop|flower\s*farm|투호|토호|tuho|오목|알까기|alkkagi|omok|gomoku|장기|장기고|janggi/i;
+  const GAME_RE = /게임|야찌|기름받이|길동이|꽃길\s*농장|\bgames?\b|yacht|yahtzee|oil\s*drop|flower\s*farm|투호|토호|tuho|오목|알까기|alkkagi|omok|gomoku|장기|장기고|janggi|테트리스|블록|tetris/i;
 
   function extLink(href, label, cls) {
     return '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '<span class="sr-only"> (새 창)</span></a>';
