@@ -401,7 +401,7 @@
       body.innerHTML = '<div class="th-adbody market"><div class="th-ademoji" aria-hidden="true">🏮</div>'
         + '<h3>대전 문창전통시장에<br>놀러 오세요</h3><p>📍 대전 중구 보문로20번길 22</p></div>';
     } else {
-      body.innerHTML = '<p style="margin:0 0 6px;font-weight:800;color:#8a3b12">문창가이드 제작자의 다른 게임도 해 보세요</p>'
+      body.innerHTML = '<p style="margin:0 0 6px;font-weight:800;color:#1D4ED8">문창가이드 제작자의 다른 게임도 해 보세요</p>'
         + '<div class="th-adgames">'
         + '<div class="th-adgame"><img src="icons/games/yacht.webp" alt=""><div><b>TJCAR야찌</b><span>주사위 5개로 즐기는 야찌 게임</span></div></div>'
         + '<div class="th-adgame"><img src="icons/games/oildrop.webp" alt=""><div><b>길동이의 기름받이</b><span>기름방울을 받는 레트로 게임</span></div></div>'

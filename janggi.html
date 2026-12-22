@@ -1,0 +1,77 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0F294D"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/games/janggi.svg"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="description" content="문창가이드 장기 놀이. 초와 한이 장기판에서 기물을 두어 상대 궁을 외통으로 몰아넣는 한국 장기입니다.">
+<title>장기 놀이 · 문창시장 안내 도우미</title>
+<link rel="stylesheet" href="janggi.css"></head>
+<body class="janggi">
+<header class="jg-head">
+  <a class="jg-back" href="./#games" aria-label="문창가이드 게임 메뉴로 돌아가기">← 안내로</a>
+  <h1>장기 놀이</h1>
+  <button type="button" id="soundBtn" class="jg-sound" aria-pressed="true" aria-label="소리 끄기">🔊</button>
+</header>
+<main class="jg-main">
+  <div class="jg-hud" aria-live="polite">
+    <span id="hudHan">한 <b>73.5</b></span>
+    <span id="hudTurn">차례 <b>-</b></span>
+    <span id="hudCho">초 <b>72</b></span>
+  </div>
+  <div class="jg-caps" id="capHan" aria-label="한이 잡은 기물"></div>
+  <div class="jg-stage" id="stageBox">
+    <div class="jg-board">
+      <canvas id="cv" aria-label="9줄 10줄 장기판"></canvas>
+      <p id="toast" class="jg-toast" role="status" aria-live="polite"></p>
+      <p id="checkBanner" class="jg-check" hidden>장군!</p>
+      <p id="bikjangBanner" class="jg-bikjang" hidden>빅장 · 궁이 마주 보고 있어요</p>
+    </div>
+    <section id="startScreen" class="jg-overlay">
+      <div class="jg-card">
+        <h2>장기 놀이</h2>
+        <p class="jg-howto">초(楚)가 먼저 두고, 상대 궁을<br>외통으로 몰아넣으면 이겨요.</p>
+        <ul class="jg-rules">
+          <li>판은 가로 <b>9줄</b>, 세로 <b>10줄</b>이에요</li>
+          <li>시작 전에 <b>상차림</b> 네 가지 중 하나를 골라요</li>
+          <li>말을 누르면 갈 수 있는 칸이 표시돼요</li>
+          <li>초의 졸은 <b>卒</b>, 한의 병은 <b>兵</b>이에요</li>
+          <li>장군을 받은 채로 둘 수 없고, 둘 곳이 없으면 <b>한 수 쉼</b>을 해요</li>
+          <li>혼자 하기는 컴퓨터와, 2인 대결은 폰 하나로 번갈아 둬요</li>
+        </ul>
+        <div class="jg-modes">
+          <button type="button" class="jg-btn primary" id="easyBtn">혼자 하기 · 입문</button>
+          <button type="button" class="jg-btn primary" id="normalBtn">혼자 하기 · 보통</button>
+          <button type="button" class="jg-btn" id="duoBtn">2인 대결 · 번갈아 두기</button>
+        </div>
+      </div>
+    </section>
+    <section id="setupScreen" class="jg-overlay" hidden>
+      <div class="jg-card">
+        <h2 id="setupTitle">상차림</h2>
+        <p class="jg-howto" id="setupHint">후수인 한이 먼저 차리고, 초가 나중에 차립니다.</p>
+        <div class="jg-setups" id="setupBtns"></div>
+      </div>
+    </section>
+    <section id="resultScreen" class="jg-overlay" hidden>
+      <div class="jg-card">
+        <h2 id="resultTitle">결과</h2>
+        <p class="jg-big" id="resultBig"></p>
+        <p id="resultMsg"></p>
+        <div class="jg-actions">
+          <button type="button" class="jg-btn primary" id="againBtn">새 대국</button>
+          <button type="button" class="jg-btn" id="modeBtn">모드 다시 고르기</button>
+          <a class="jg-btn" href="./#games">← 문창가이드로 돌아가기</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="jg-caps" id="capCho" aria-label="초가 잡은 기물"></div>
+  <p class="jg-hint" id="hint">모드를 골라 주세요.</p>
+  <div class="jg-controls">
+    <button type="button" class="jg-btn" id="passBtn" disabled>한 수 쉼</button>
+    <button type="button" class="jg-btn" id="undoBtn" disabled>무르기</button>
+    <button type="button" class="jg-btn" id="bikjangBtn" hidden>빅장 선언</button>
+    <button type="button" class="jg-btn" id="restartBtn">새 대국</button>
+  </div>
+</main>
+<script src="janggi.js"></script>
+</body></html>

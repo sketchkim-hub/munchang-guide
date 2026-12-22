@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7ead2"/><stop offset="1" stop-color="#e8d0a8"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0b56a"/><stop offset="1" stop-color="#c4924a"/></linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <rect x="0" y="8" width="128" height="5" fill="#2f6b57"/>
+  <rect x="0" y="14" width="128" height="3" fill="#d9a441"/>
+  <rect x="18" y="26" width="92" height="86" rx="8" fill="url(#wood)" stroke="#6b4420" stroke-width="2.5"/>
+  <g stroke="#6b4420" stroke-width="1.2" opacity=".8">
+    <path d="M30 38 H98 M30 50 H98 M30 62 H98 M30 74 H98 M30 86 H98 M30 98 H98"/>
+    <path d="M30 38 V98 M41.3 38 V98 M52.7 38 V98 M64 38 V98 M75.3 38 V98 M86.7 38 V98 M98 38 V98"/>
+    <path d="M52.7 38 L75.3 62 M75.3 38 L52.7 62"/>
+    <path d="M52.7 74 L75.3 98 M75.3 74 L52.7 98"/>
+  </g>
+  <polygon points="64,30 74,36 74,48 64,54 54,48 54,36" fill="#fff6e8" stroke="#b42318" stroke-width="2"/>
+  <text x="64" y="46" text-anchor="middle" font-size="13" font-weight="800" fill="#b42318" font-family="serif">漢</text>
+  <polygon points="64,74 76,81 76,95 64,102 52,95 52,81" fill="#fff6e8" stroke="#1d5f8a" stroke-width="2.2"/>
+  <text x="64" y="93" text-anchor="middle" font-size="15" font-weight="800" fill="#1d5f8a" font-family="serif">楚</text>
+</svg>

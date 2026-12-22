@@ -544,11 +544,21 @@
     "투호",
     "오목",
     "알까기",
+    "장기",
+    "장기 게임",
+    "장기고",
+    "테트리스",
+    "테트리스 게임",
+    "블록",
+    "블록 쌓기",
     "game",
     "yacht",
     "yahtzee",
     "oil drop",
-    "flower farm"
+    "flower farm",
+    "janggi",
+    "korean chess",
+    "tetris"
    ],
    "answer": {
     "ko": [

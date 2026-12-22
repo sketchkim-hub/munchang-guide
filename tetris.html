@@ -1,0 +1,84 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0F294D"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/games/tetris.svg"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="description" content="문창가이드 테트리스. 떨어지는 블록을 옮겨 가로줄을 채우면 줄이 사라집니다. 모바일 터치로 쉽게 즐길 수 있습니다.">
+<title>테트리스 · 문창시장 안내 도우미</title>
+<link rel="stylesheet" href="tetris.css"></head>
+<body class="tetris">
+<header class="tt-head">
+  <a class="tt-back" href="./#games" aria-label="문창가이드 게임 메뉴로 돌아가기">← 안내로</a>
+  <h1>테트리스</h1>
+  <button type="button" id="soundBtn" class="tt-sound" aria-pressed="true" aria-label="소리 끄기">🔊</button>
+</header>
+<main class="tt-main">
+  <div class="tt-hud" aria-live="polite">
+    <span>점수 <b id="hudScore">0</b></span>
+    <span>줄 <b id="hudLines">0</b></span>
+    <span>레벨 <b id="hudLevel">1</b></span>
+    <span>최고 <b id="hudBest">0</b></span>
+  </div>
+  <div class="tt-stage" id="stageBox">
+    <div class="tt-play">
+      <div class="tt-board">
+        <canvas id="cv" aria-label="10칸 20줄 테트리스 판"></canvas>
+        <p id="toast" class="tt-toast" role="status" aria-live="polite"></p>
+      </div>
+      <aside class="tt-side" aria-label="다음 블록">
+        <p class="tt-next-label">다음</p>
+        <canvas id="nextCv" width="96" height="96" aria-label="다음 블록 미리보기"></canvas>
+        <p class="tt-combo" id="hudCombo" hidden>콤보 <b>0</b></p>
+      </aside>
+    </div>
+    <section id="startScreen" class="tt-overlay">
+      <div class="tt-card">
+        <h2>테트리스</h2>
+        <p class="tt-howto">떨어지는 블록을 옮겨<br>가로줄을 가득 채우면 줄이 사라져요.</p>
+        <ul class="tt-rules">
+          <li>판은 가로 <b>10칸</b>, 세로 <b>20줄</b>이에요</li>
+          <li>블록은 <b>7가지</b>가 골고루 나와요</li>
+          <li>아래 버튼이나 판을 밀어 조작해요</li>
+          <li>줄을 많이 지울수록 점수가 커지고, 레벨이 오르면 더 빨라져요</li>
+        </ul>
+        <p class="tt-best" id="startBest"></p>
+        <button type="button" class="tt-btn primary" id="startBtn">시작하기</button>
+      </div>
+    </section>
+    <section id="pauseScreen" class="tt-overlay" hidden>
+      <div class="tt-card">
+        <h2>일시정지</h2>
+        <p class="tt-howto">잠시 쉬었다가 이어서 할 수 있어요.</p>
+        <div class="tt-actions">
+          <button type="button" class="tt-btn primary" id="resumeBtn">이어하기</button>
+          <button type="button" class="tt-btn" id="pauseNewBtn">새 게임</button>
+          <a class="tt-btn" href="./#games">← 문창가이드로 돌아가기</a>
+        </div>
+      </div>
+    </section>
+    <section id="resultScreen" class="tt-overlay" hidden>
+      <div class="tt-card">
+        <h2>게임 끝</h2>
+        <p class="tt-big" id="resultScore"></p>
+        <p id="resultMsg"></p>
+        <p class="tt-best" id="resultBest"></p>
+        <div class="tt-actions">
+          <button type="button" class="tt-btn primary" id="againBtn">새 게임</button>
+          <a class="tt-btn" href="./#games">← 문창가이드로 돌아가기</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="tt-meta">
+    <button type="button" class="tt-btn" id="pauseBtn" disabled>일시정지</button>
+    <button type="button" class="tt-btn" id="newBtn">새 게임</button>
+  </div>
+  <div class="tt-pad" aria-label="테트리스 조작">
+    <button type="button" class="tt-padbtn" id="leftBtn" aria-label="왼쪽">◀</button>
+    <button type="button" class="tt-padbtn" id="rightBtn" aria-label="오른쪽">▶</button>
+    <button type="button" class="tt-padbtn rot" id="rotBtn" aria-label="회전">↻</button>
+    <button type="button" class="tt-padbtn" id="softBtn" aria-label="빠르게 내리기">▼</button>
+    <button type="button" class="tt-padbtn drop" id="hardBtn" aria-label="바로 떨어뜨리기">⬇</button>
+  </div>
+</main>
+<script src="tetris.js"></script>
+</body></html>

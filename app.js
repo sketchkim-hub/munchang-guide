@@ -1,8 +1,8 @@
 let D, P, lang = new URLSearchParams(location.search).get('lang') || 'ko', cloudLive = false, cloudP = null;
 const $ = s => document.querySelector(s);
 const UI = {
-  ko: { badge: '비공식', ph: '궁금한 걸 적어 주세요 (예: 주차)', send: '보내기', chat: '안내', parcel: '택배', tl: '연표', home: '홈으로', map: '지도 보기', timeline: '연표', report: '정보가 틀렸어요', reportMsg: '오류 제보 기능은 준비 중이에요. 상인회(042-272-8903)에 알려 주세요.', tlHead: '시대별 연표', disputed: '출처 불일치·확인 필요', src: '출처', brand: '문창가이드', brandSub: '문창전통시장', menu: '전체 메뉴 열기', menuClose: '메뉴 닫기', menuTitle: '전체 기능·안내', chatOpen: 'AI 챗봇 안내 열기', homeBack: '큰 버튼 첫 화면으로', homeBackBtn: '← 큰 버튼 첫 화면', news: '시장 소식', find: '자주 찾는 안내', archive: '디지털 역사관', foreign: '외국인 안내(EN)', merchant: '점포 로그인', promo: '문창전통시장 안내', promoNote: '지도를 눌러 오시는 길을 확인하세요', noticeWait: '문창전통시장 안내를 불러오는 중…', ai: 'AI 챗봇 안내', aiDesc: '주차·먹거리·화장실·시장 이야기를 물어보세요', aiKicker: '바로 물어보기', parcelTile: '택배 접수', parcelDesc: '시장 장보기 택배 신청', parkTile: '주차·오시는 길', gameTile: '시장 게임', gameDesc: '투호·오목·알까기', parcelApply: '택배 신청', admin: '관리', chatTitle: '안내 챗봇' },
-  en: { badge: 'Unofficial', ph: 'Ask a question (e.g. parking)', send: 'Send', chat: 'Guide', parcel: 'Parcels', tl: 'Timeline', home: 'Home', map: 'Map', timeline: 'Timeline', report: 'Report an error', reportMsg: 'Error reporting is coming soon. Please call +82-42-272-8903.', tlHead: 'Timeline', disputed: 'Sources differ — to be confirmed', src: 'Source', brand: 'Munchang Guide', brandSub: 'Munchang Market', menu: 'Open all features', menuClose: 'Close menu', menuTitle: 'All features', chatOpen: 'Open AI guide chat', homeBack: 'Back to the big-button home', homeBackBtn: '← Big-button home', news: 'Market notes', find: 'Quick guides', archive: 'Digital archive', foreign: 'Visitors (EN)', merchant: 'Shop login', promo: 'Munchang Market guide', promoNote: 'Tap to open the map', noticeWait: 'Loading market guide…', ai: 'AI guide chat', aiDesc: 'Ask about parking, food, restrooms, and market stories', aiKicker: 'Ask now', parcelTile: 'Parcel drop-off', parcelDesc: 'Request a parcel after shopping', parkTile: 'Parking & directions', gameTile: 'Market games', gameDesc: 'Tuho, Omok, Alkkagi', parcelApply: 'Request parcel', admin: 'Admin', chatTitle: 'Guide chat' }
+  ko: { badge: '비공식', ph: '궁금한 걸 적어 주세요 (예: 주차)', send: '보내기', chat: '안내', parcel: '택배', tl: '연표', home: '홈으로', map: '지도 보기', timeline: '연표', report: '정보가 틀렸어요', reportMsg: '오류 제보 기능은 준비 중이에요. 상인회(042-272-8903)에 알려 주세요.', tlHead: '시대별 연표', disputed: '출처 불일치·확인 필요', src: '출처', brand: '문창가이드', brandSub: '문창전통시장', menu: '전체 메뉴 열기', menuClose: '메뉴 닫기', menuTitle: '전체 기능·안내', chatOpen: 'AI 챗봇 안내 열기', homeBack: '큰 버튼 첫 화면으로', homeBackBtn: '← 큰 버튼 첫 화면', news: '시장 소식', find: '자주 찾는 안내', archive: '디지털 역사관', foreign: '외국인 안내(EN)', merchant: '점포 로그인', promo: '문창전통시장 안내', promoNote: '지도를 눌러 오시는 길을 확인하세요', noticeWait: '문창전통시장 안내를 불러오는 중…', ai: 'AI 챗봇 안내', aiDesc: '주차·먹거리·화장실·시장 이야기를 물어보세요', aiKicker: '바로 물어보기', parcelTile: '택배 접수', parcelDesc: '시장 장보기 택배 신청', parkTile: '주차·오시는 길', gameTile: '시장 게임', gameDesc: '투호·오목·장기·테트리스', parcelApply: '택배 신청', admin: '관리', chatTitle: '안내 챗봇' },
+  en: { badge: 'Unofficial', ph: 'Ask a question (e.g. parking)', send: 'Send', chat: 'Guide', parcel: 'Parcels', tl: 'Timeline', home: 'Home', map: 'Map', timeline: 'Timeline', report: 'Report an error', reportMsg: 'Error reporting is coming soon. Please call +82-42-272-8903.', tlHead: 'Timeline', disputed: 'Sources differ — to be confirmed', src: 'Source', brand: 'Munchang Guide', brandSub: 'Munchang Market', menu: 'Open all features', menuClose: 'Close menu', menuTitle: 'All features', chatOpen: 'Open AI guide chat', homeBack: 'Back to the big-button home', homeBackBtn: '← Big-button home', news: 'Market notes', find: 'Quick guides', archive: 'Digital archive', foreign: 'Visitors (EN)', merchant: 'Shop login', promo: 'Munchang Market guide', promoNote: 'Tap to open the map', noticeWait: 'Loading market guide…', ai: 'AI guide chat', aiDesc: 'Ask about parking, food, restrooms, and market stories', aiKicker: 'Ask now', parcelTile: 'Parcel drop-off', parcelDesc: 'Request a parcel after shopping', parkTile: 'Parking & directions', gameTile: 'Market games', gameDesc: 'Tuho, Omok, Janggi, Tetris', parcelApply: 'Request parcel', admin: 'Admin', chatTitle: 'Guide chat' }
 };
 const L = () => UI[lang] || UI.ko, T = o => o[lang] ?? o.ko;
 const esc = s => MParcel.esc(s);
@@ -166,11 +166,11 @@ function answer(q) {
 const SL = () => lang == 'en' ? {
   quick: 'Shops', loading: 'Loading shops…', none: 'Shop and product information is being prepared (coming soon). Please ask the merchants association (042-272-8903).',
   head: 'Shops in the guide', pick: 'Tap a shop to see its products.', noProducts: 'No products listed yet.', sold: 'Sold out', ask: 'Ask for price',
-  more: 'Other products here', all: 'All shops', note: 'Information comes from each shop. Prices can change.', notFound: 'I could not find a matching product.', fail: 'Could not load shop information. Please try again later.', hours: 'Hours', where: 'Location', tel: 'Phone'
+  more: 'Other products here', all: 'All shops', note: 'Information comes from each shop. Prices can change.', notFound: 'I could not find a matching product.', fail: 'Could not load shop information. Please try again later.', hours: 'Hours', closed: 'Closed', where: 'Location', tel: 'Phone', voice: 'Listen to the owner', photos: 'Shop photos'
 } : {
   quick: '점포·상품', loading: '점포 정보를 불러오는 중…', none: '점포·상품 정보는 준비 중이에요. 궁금한 점은 상인회(042-272-8903)에 물어봐 주세요.',
   head: '안내 중인 점포', pick: '점포를 누르면 상품을 볼 수 있어요.', noProducts: '아직 올라온 상품이 없어요.', sold: '품절', ask: '가격 문의',
-  more: '이 점포 다른 상품', all: '점포 전체 보기', note: '정보는 각 점포가 알려 준 내용이에요. 가격은 바뀔 수 있어요.', notFound: '찾는 상품을 못 찾았어요.', fail: '점포 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.', hours: '영업시간', where: '위치', tel: '전화'
+  more: '이 점포 다른 상품', all: '점포 전체 보기', note: '정보는 각 점포가 알려 준 내용이에요. 가격은 바뀔 수 있어요.', notFound: '찾는 상품을 못 찾았어요.', fail: '점포 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.', hours: '영업시간', closed: '휴무일', where: '위치', tel: '전화', voice: '사장님 음성 소개 듣기', photos: '가게 사진'
 };
 let catalogP = null, catalogAt = 0;
 function loadCatalog() {
@@ -232,13 +232,44 @@ function showStore(id) {
     const s = cat.stores.find(x => x.id == id);
     if (!s) return showStores();
     const ps = cat.products.filter(p => p.storeId == id);
-    const info = [s.location && SL().where + ': ' + s.location, s.hours && SL().hours + ': ' + s.hours].filter(Boolean).map(x => '<p class="s">' + esc(x) + '</p>').join('')
+    const info = [s.location && SL().where + ': ' + s.location, s.hours && SL().hours + ': ' + s.hours, s.closedDays && SL().closed + ': ' + s.closedDays].filter(Boolean).map(x => '<p class="s">' + esc(x) + '</p>').join('')
       + (s.storePhone ? '<p class="s">' + SL().tel + ': <a class="tel" href="tel:' + esc(s.storePhone.replace(/[^0-9+]/g, '')) + '">' + esc(s.storePhone) + '</a></p>' : '');
-    const d = add('<p><b>🏪 ' + esc(s.name) + '</b>' + (s.category ? ' <span class="s">' + esc(s.category) + '</span>' : '') + '</p>' + (s.description ? '<p>' + esc(s.description) + '</p>' : '') + info
+    const covers = s.hasStorePhoto ? '<div class="storephotos" data-covers="' + esc(s.id) + '"><p class="s">' + esc(SL().photos) + '</p></div>' : '';
+    const voice = s.hasVoice ? '<div class="voiceplay"><p><b>🔊 ' + esc(SL().voice) + '</b></p><audio controls preload="none" data-voice="' + esc(s.id) + '"></audio></div>' : '';
+    const d = add('<p><b>🏪 ' + esc(s.name) + '</b>' + (s.category ? ' <span class="s">' + esc(s.category) + '</span>' : '') + '</p>'
+      + (s.tagline ? '<p><b>' + esc(s.tagline) + '</b></p>' : '')
+      + (s.description ? '<p>' + esc(s.description) + '</p>' : '') + info + covers + voice
       + (ps.length ? ps.map(p => productHTML(p)).join('') : '<p class="s">' + esc(SL().noProducts) + '</p>')
       + '<p class="s">' + esc(SL().note) + '</p><div class="btns">' + btn('stores', SL().all) + btn('home', L().home) + '</div>');
     fillPhotos(d);
+    fillStoreMedia(d);
   });
+}
+async function fillStoreMedia(el) {
+  const c = await cloud();
+  if (!c || !el) return;
+  const box = el.querySelector('[data-covers]');
+  if (box) {
+    for (const pid of ['cover1', 'cover2', 'cover3']) {
+      try {
+        const s = await c.fs.getDoc(c.fs.doc(c.db, 'stores', box.dataset.covers, 'photos', pid));
+        const u = s.exists() ? s.data().data : '';
+        if (typeof u == 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u)) {
+          const img = document.createElement('img');
+          img.className = 'prodimg'; img.alt = SL().photos; img.src = u;
+          box.appendChild(img);
+        }
+      } catch (e) { /* 사진 없이 보여 준다 */ }
+    }
+  }
+  const au = el.querySelector('audio[data-voice]');
+  if (au) {
+    try {
+      const s = await c.fs.getDoc(c.fs.doc(c.db, 'stores', au.dataset.voice, 'audio', 'intro'));
+      const u = s.exists() ? s.data().data : '';
+      if (typeof u == 'string' && /^data:audio\/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(u)) au.src = u;
+    } catch (e) { /* 음성 없이 보여 준다 */ }
+  }
 }
 // 질문 글자를 낱말로 나누고 흔한 조사·어미를 떼어 낸다
 function words(s) {
