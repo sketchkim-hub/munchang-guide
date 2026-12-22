@@ -1,20 +1,20 @@
 /* 장기: 한지 바탕, 원목 장기판. 방사형 무늬 없음 */
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overscroll-behavior:none}
-body.janggi{font-family:system-ui,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-size:18px;line-height:1.45;color:#2b1d12;
-  background:#f3e6cf;background-image:radial-gradient(rgba(138,90,40,.07) 1px,transparent 1.4px);background-size:7px 7px;
+body.janggi{font-family:system-ui,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-size:18px;line-height:1.45;color:#111827;
+  background:#F4F6FA;
   display:flex;flex-direction:column;align-items:center;word-break:keep-all;-webkit-tap-highlight-color:transparent;
   height:100dvh;overflow:hidden;touch-action:manipulation}
-.jg-head{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#8a3b12;color:#fff;flex:0 0 auto}
+.jg-head{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#0F294D;color:#fff;flex:0 0 auto}
 .jg-head h1{font-size:21px;margin:0;font-weight:800}
 .jg-back{color:#fff;text-decoration:none;border:1px solid #fff9;border-radius:10px;padding:6px 10px;font-size:16px;min-height:40px;display:inline-flex;align-items:center}
 .jg-sound{background:transparent;border:1px solid #fff9;border-radius:10px;color:#fff;font-size:20px;min-width:44px;min-height:40px;cursor:pointer}
 .jg-main{width:100%;max-width:520px;flex:1 1 auto;min-height:0;padding:6px 10px calc(6px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px}
-.jg-hud{display:flex;justify-content:space-between;gap:6px;font-size:15px;font-weight:700;color:#5a2d0c;flex:0 0 auto}
-.jg-hud span{background:#fff8ea;border:1px solid #d9c3a3;border-radius:10px;padding:5px 6px;flex:1;text-align:center;white-space:nowrap}
-.jg-hud b{color:#b3400a}
+.jg-hud{display:flex;justify-content:space-between;gap:6px;font-size:15px;font-weight:700;color:#0F294D;flex:0 0 auto}
+.jg-hud span{background:#FFFFFF;border:1px solid #E6ECF4;border-radius:10px;padding:5px 6px;flex:1;text-align:center;white-space:nowrap}
+.jg-hud b{color:#1D4ED8}
 .jg-caps{flex:0 0 auto;min-height:28px;display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:2px 2px;font-size:13px;color:#6b4a2a}
-.jg-caps .jg-chip{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:5px;font-weight:800;font-size:13px;background:#fff8ea;border:1.5px solid currentColor}
+.jg-caps .jg-chip{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 4px;border-radius:5px;font-weight:800;font-size:13px;background:#FFFFFF;border:1.5px solid currentColor}
 .jg-caps .jg-chip.han{color:#b42318}
 .jg-caps .jg-chip.cho{color:#1d5f8a}
 .jg-caps .jg-empty{opacity:.7}
@@ -28,18 +28,18 @@ body.janggi{font-family:system-ui,"Noto Sans KR","Apple SD Gothic Neo",sans-seri
 .jg-bikjang{top:36px;background:#1d5f8a;color:#fff}
 .jg-check[hidden],.jg-bikjang[hidden],.jg-overlay[hidden],.jg-btn[hidden]{display:none!important}
 .jg-overlay{position:absolute;inset:0;background:rgba(58,36,20,.45);display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto;z-index:3}
-.jg-card{width:100%;max-width:380px;background:#fff8ea;border:2px solid #8a5a28;border-radius:18px;padding:14px 14px 16px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-.jg-card h2{margin:0 0 8px;font-size:24px;color:#8a3b12}
-.jg-howto{margin:6px 0 10px;font-size:16px;font-weight:700;background:#f7ead2;border-radius:12px;padding:8px}
+.jg-card{width:100%;max-width:380px;background:#FFFFFF;border:2px solid #E6ECF4;border-radius:18px;padding:14px 14px 16px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.jg-card h2{margin:0 0 8px;font-size:24px;color:#1D4ED8}
+.jg-howto{margin:6px 0 10px;font-size:16px;font-weight:700;background:#F4F6FA;border-radius:12px;padding:8px}
 .jg-rules{text-align:left;margin:6px 0 12px;padding-left:20px;font-size:15px}
 .jg-rules li{margin:3px 0}
 .jg-modes,.jg-setups,.jg-actions{display:flex;flex-direction:column;gap:8px}
 .jg-setups .jg-btn{min-height:56px;flex-direction:column;gap:2px;line-height:1.2}
 .jg-setups small{font-weight:700;opacity:.8;font-size:13px}
-.jg-big{font-size:30px;font-weight:900;color:#b3400a;margin:4px 0}
+.jg-big{font-size:30px;font-weight:900;color:#1D4ED8;margin:4px 0}
 .jg-hint{margin:0;text-align:center;font-size:13px;color:#6b4a2a;flex:0 0 auto;min-height:1.3em}
-.jg-btn{font:inherit;font-weight:800;border-radius:14px;border:2px solid #8a3b12;background:#fff;color:#8a3b12;padding:8px 10px;min-height:48px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-.jg-btn.primary{background:#8a3b12;color:#fff}
+.jg-btn{font:inherit;font-weight:800;border-radius:14px;border:2px solid #1D4ED8;background:#fff;color:#1D4ED8;padding:8px 10px;min-height:48px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.jg-btn.primary{background:#1D4ED8;color:#fff}
 .jg-btn:disabled{opacity:.5;cursor:default}
 .jg-controls{display:flex;gap:6px;flex:0 0 auto}
 .jg-controls .jg-btn{flex:1;font-size:16px;min-height:48px}

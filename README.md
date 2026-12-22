@@ -5,10 +5,11 @@
 ## 실행
     cd munchang-app && python3 -m http.server 8765
     → http://localhost:8765  (서비스워커·설치는 localhost 또는 HTTPS에서만 동작)
-- `?lang=en` 으로 영어 화면 바로 열기, `#parking` 처럼 해시로 특정 메뉴 열기(QR별 시작 화면용).
+- 첫 화면은 큰 버튼(벤토) 홈입니다. 왼쪽 원형 버튼·챗봇 카드로 안내 화면에 들어가고, 하위 화면의 「큰 버튼 첫 화면」으로 돌아옵니다.
+- `?lang=en` 으로 영어 화면 바로 열기, `#parking` 처럼 해시로 특정 메뉴 열기(QR별 시작 화면용). 해시가 있으면 홈을 건너뛰고 해당 안내를 엽니다.
 
 ## 파일
-index.html · style.css · app.js(로직) · parcel.js(택배 공통) · admin.html · admin.js · firebase-config.js · firestore.rules · data.json(내용) · manifest.json · sw.js(오프라인 캐시, 캐시 이름 `munchang-v19`: 앱 파일을 고치면 번호를 올리기. data.json과 firebase-config.js는 네트워크 우선) · icons/ · shots/(테스트 스크린샷)
+index.html · style.css · home.css(큰 버튼 첫 화면) · app.js(로직) · parcel.js(택배 공통) · admin.html · admin.js · firebase-config.js · firestore.rules · data.json(내용) · manifest.json · sw.js(오프라인 캐시, 캐시 이름 `munchang-v21`: 앱 파일을 고치면 번호를 올리기. data.json과 firebase-config.js는 네트워크 우선) · icons/ · shots/(테스트 스크린샷)
 
 ## data.json 필드
 | 필드 | 설명 |

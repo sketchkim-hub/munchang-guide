@@ -1,17 +1,17 @@
 /* 🏹 투호 놀이: 한지 바탕, 단청 느낌의 색(갈색·청록·금색) */
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body.tuho{font-family:system-ui,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-size:18px;line-height:1.5;color:#2b1d12;
-  background:#f3e6cf;background-image:radial-gradient(rgba(138,90,40,.07) 1px,transparent 1.4px);background-size:7px 7px;
+body.tuho{font-family:system-ui,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-size:18px;line-height:1.5;color:#111827;
+  background:#F4F6FA;
   display:flex;flex-direction:column;align-items:center;word-break:keep-all;-webkit-tap-highlight-color:transparent}
-.th-head{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#8a3b12;color:#fff}
+.th-head{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#0F294D;color:#fff}
 .th-head h1{font-size:21px;margin:0;font-weight:800}
 .th-back{color:#fff;text-decoration:none;border:1px solid #fff9;border-radius:10px;padding:6px 10px;font-size:16px;min-height:40px;display:inline-flex;align-items:center}
 .th-sound{background:transparent;border:1px solid #fff9;border-radius:10px;color:#fff;font-size:20px;min-width:44px;min-height:40px;cursor:pointer}
 .th-main{width:100%;max-width:520px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
-.th-hud{display:flex;justify-content:space-between;gap:6px;font-size:17px;font-weight:700;color:#5a2d0c}
-.th-hud span{background:#fff8ea;border:1px solid #d9c3a3;border-radius:10px;padding:4px 10px;flex:1;text-align:center;white-space:nowrap}
-.th-hud b{color:#b3400a;font-size:19px}
+.th-hud{display:flex;justify-content:space-between;gap:6px;font-size:17px;font-weight:700;color:#0F294D}
+.th-hud span{background:#FFFFFF;border:1px solid #E6ECF4;border-radius:10px;padding:4px 10px;flex:1;text-align:center;white-space:nowrap}
+.th-hud b{color:#1D4ED8;font-size:19px}
 .th-stage{position:relative;width:100%;max-width:calc((100dvh - 270px) * 400 / 560);margin:0 auto;aspect-ratio:400/560;border-radius:16px;overflow:hidden;border:2px solid #8a5a28;box-shadow:0 3px 10px rgba(60,30,10,.18);background:#efe0c4;touch-action:none}
 #cv{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 .th-toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);margin:0;padding:6px 18px;border-radius:999px;background:rgba(58,36,20,.86);color:#ffe6a8;font-size:30px;font-weight:900;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
@@ -19,25 +19,25 @@ body.tuho{font-family:system-ui,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;
 .th-toast.goal{color:#ffd54a}.th-toast.hit{color:#cfe8dc}.th-toast.miss{color:#e8dccd}
 .th-overlay{position:absolute;inset:0;background:rgba(58,36,20,.45);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
 .th-overlay[hidden],.th-btn[hidden]{display:none!important}
-.th-card{width:100%;max-width:380px;background:#fff8ea;border:2px solid #8a5a28;border-radius:18px;padding:16px 16px 18px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-.th-card h2{margin:0 0 8px;font-size:26px;color:#8a3b12}
-.th-howto{margin:6px 0 10px;font-size:18px;font-weight:700;background:#f7ead2;border-radius:12px;padding:8px}
+.th-card{width:100%;max-width:380px;background:#FFFFFF;border:2px solid #E6ECF4;border-radius:18px;padding:16px 16px 18px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.th-card h2{margin:0 0 8px;font-size:26px;color:#1D4ED8}
+.th-howto{margin:6px 0 10px;font-size:18px;font-weight:700;background:#F4F6FA;border-radius:12px;padding:8px}
 .th-score{width:100%;border-collapse:collapse;margin:6px 0 8px;font-size:17px}
-.th-score caption{font-weight:800;color:#5a2d0c;margin-bottom:4px}
+.th-score caption{font-weight:800;color:#0F294D;margin-bottom:4px}
 .th-score td{border-top:1px solid #e0ccae;padding:5px 4px}
 .th-score td:first-child{text-align:left}.th-score td:last-child{text-align:right;white-space:nowrap}
 .th-rules{text-align:left;margin:6px 0 8px;padding-left:20px;font-size:16px}
 .th-rules li{margin:2px 0}
 .th-best{margin:4px 0 10px;font-size:16px;color:#6b4a2a}
-.th-big{font-size:34px;font-weight:900;color:#b3400a;margin:4px 0}
+.th-big{font-size:34px;font-weight:900;color:#1D4ED8;margin:4px 0}
 .th-actions{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.th-btn{font:inherit;font-weight:800;border-radius:14px;border:2px solid #8a3b12;background:#fff;color:#8a3b12;padding:10px 16px;min-height:52px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-.th-btn.primary{background:#8a3b12;color:#fff;width:100%;font-size:21px}
+.th-btn{font:inherit;font-weight:800;border-radius:14px;border:2px solid #1D4ED8;background:#fff;color:#1D4ED8;padding:10px 16px;min-height:52px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.th-btn.primary{background:#1D4ED8;color:#fff;width:100%;font-size:21px}
 .th-btn.ad{background:#2f6b57;border-color:#2f6b57;color:#fff}
 .th-btn:disabled{opacity:.55;cursor:default}
 .th-controls{display:flex;flex-direction:column;gap:6px}
-.th-btn.hold{width:100%;min-height:76px;font-size:28px;background:linear-gradient(#a8481a,#8a3b12);color:#fff;border-color:#6b2c0c;box-shadow:0 4px 0 #5a2500;touch-action:none;user-select:none;-webkit-user-select:none}
-.th-btn.hold.down{transform:translateY(3px);box-shadow:0 1px 0 #5a2500;background:linear-gradient(#8a3b12,#6e2f0e)}
+.th-btn.hold{width:100%;min-height:76px;font-size:28px;background:linear-gradient(#2563EB,#1D4ED8);color:#fff;border-color:#1E3A8A;box-shadow:0 4px 0 #1E3A8A;touch-action:none;user-select:none;-webkit-user-select:none}
+.th-btn.hold.down{transform:translateY(3px);box-shadow:0 1px 0 #1E3A8A;background:linear-gradient(#1D4ED8,#1E40AF)}
 .th-hint{margin:0;text-align:center;font-size:14px;color:#6b4a2a}
 /* 광고 카드 */
 .th-adcard{border-color:#2f6b57}
@@ -45,13 +45,13 @@ body.tuho{font-family:system-ui,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;
 .th-adlabel{font-size:13px;border:1px solid #999;color:#555;border-radius:6px;padding:0 6px}
 .th-adcount{font-size:18px;font-weight:800;color:#2f6b57}
 .th-adbody{border-radius:14px;padding:18px 12px;margin-bottom:12px;color:#fff}
-.th-adbody.market{background:linear-gradient(160deg,#8a3b12,#b8632a)}
+.th-adbody.market{background:linear-gradient(160deg,#1D4ED8,#b8632a)}
 .th-adbody h3{margin:6px 0;font-size:26px}
 .th-adbody p{margin:4px 0;font-size:17px}
 .th-adbody .th-ademoji{font-size:54px;line-height:1}
 .th-adgames{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
-.th-adgame{display:flex;align-items:center;gap:10px;text-align:left;background:#f7ead2;border-radius:12px;padding:8px}
+.th-adgame{display:flex;align-items:center;gap:10px;text-align:left;background:#F4F6FA;border-radius:12px;padding:8px}
 .th-adgame img{width:52px;height:52px;border-radius:12px}
-.th-adgame b{display:block;color:#8a3b12}.th-adgame span{font-size:15px}
+.th-adgame b{display:block;color:#1D4ED8}.th-adgame span{font-size:15px}
 .th-adfoot{font-size:13px;color:#777;margin:8px 0 0}
 @media (min-height:760px){.th-btn.hold{min-height:84px}}

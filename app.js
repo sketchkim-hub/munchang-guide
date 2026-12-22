@@ -1,8 +1,8 @@
 let D, P, lang = new URLSearchParams(location.search).get('lang') || 'ko', cloudLive = false, cloudP = null;
 const $ = s => document.querySelector(s);
 const UI = {
-  ko: { badge: '비공식', ph: '궁금한 걸 적어 주세요 (예: 주차)', send: '보내기', chat: '안내', parcel: '택배', tl: '연표', home: '처음으로', map: '지도 보기', timeline: '연표', report: '정보가 틀렸어요', reportMsg: '오류 제보 기능은 준비 중이에요. 상인회(042-272-8903)에 알려 주세요.', tlHead: '시대별 연표', disputed: '출처 불일치·확인 필요', src: '출처' },
-  en: { badge: 'Unofficial', ph: 'Ask a question (e.g. parking)', send: 'Send', chat: 'Guide', parcel: 'Parcels', tl: 'Timeline', home: 'Main menu', map: 'Map', timeline: 'Timeline', report: 'Report an error', reportMsg: 'Error reporting is coming soon. Please call +82-42-272-8903.', tlHead: 'Timeline', disputed: 'Sources differ — to be confirmed', src: 'Source' }
+  ko: { badge: '비공식', ph: '궁금한 걸 적어 주세요 (예: 주차)', send: '보내기', chat: '안내', parcel: '택배', tl: '연표', home: '홈으로', map: '지도 보기', timeline: '연표', report: '정보가 틀렸어요', reportMsg: '오류 제보 기능은 준비 중이에요. 상인회(042-272-8903)에 알려 주세요.', tlHead: '시대별 연표', disputed: '출처 불일치·확인 필요', src: '출처', brand: '문창가이드', brandSub: '문창전통시장', menu: '전체 메뉴 열기', menuClose: '메뉴 닫기', menuTitle: '전체 기능·안내', chatOpen: 'AI 챗봇 안내 열기', homeBack: '큰 버튼 첫 화면으로', homeBackBtn: '← 큰 버튼 첫 화면', news: '시장 소식', find: '자주 찾는 안내', archive: '디지털 역사관', foreign: '외국인 안내(EN)', merchant: '점포 로그인', promo: '문창전통시장 안내', promoNote: '지도를 눌러 오시는 길을 확인하세요', noticeWait: '문창전통시장 안내를 불러오는 중…', ai: 'AI 챗봇 안내', aiDesc: '주차·먹거리·화장실·시장 이야기를 물어보세요', aiKicker: '바로 물어보기', parcelTile: '택배 접수', parcelDesc: '시장 장보기 택배 신청', parkTile: '주차·오시는 길', gameTile: '시장 게임', gameDesc: '투호·오목·장기·테트리스', parcelApply: '택배 신청', admin: '관리', chatTitle: '안내 챗봇' },
+  en: { badge: 'Unofficial', ph: 'Ask a question (e.g. parking)', send: 'Send', chat: 'Guide', parcel: 'Parcels', tl: 'Timeline', home: 'Home', map: 'Map', timeline: 'Timeline', report: 'Report an error', reportMsg: 'Error reporting is coming soon. Please call +82-42-272-8903.', tlHead: 'Timeline', disputed: 'Sources differ — to be confirmed', src: 'Source', brand: 'Munchang Guide', brandSub: 'Munchang Market', menu: 'Open all features', menuClose: 'Close menu', menuTitle: 'All features', chatOpen: 'Open AI guide chat', homeBack: 'Back to the big-button home', homeBackBtn: '← Big-button home', news: 'Market notes', find: 'Quick guides', archive: 'Digital archive', foreign: 'Visitors (EN)', merchant: 'Shop login', promo: 'Munchang Market guide', promoNote: 'Tap to open the map', noticeWait: 'Loading market guide…', ai: 'AI guide chat', aiDesc: 'Ask about parking, food, restrooms, and market stories', aiKicker: 'Ask now', parcelTile: 'Parcel drop-off', parcelDesc: 'Request a parcel after shopping', parkTile: 'Parking & directions', gameTile: 'Market games', gameDesc: 'Tuho, Omok, Janggi, Tetris', parcelApply: 'Request parcel', admin: 'Admin', chatTitle: 'Guide chat' }
 };
 const L = () => UI[lang] || UI.ko, T = o => o[lang] ?? o.ko;
 const esc = s => MParcel.esc(s);
@@ -56,6 +56,65 @@ function setTab(name) {
   $('#quick').hidden = !chat;
   $('#ask').hidden = !chat;
 }
+function onHome() { return document.body.classList.contains('on-home'); }
+function setHash(h) {
+  const next = h ? '#' + h : '';
+  if (location.hash !== next) history.replaceState(null, '', location.pathname + location.search + next);
+}
+function enterApp() {
+  document.body.classList.remove('on-home');
+  $('#home').hidden = true;
+  $('#homeBack').hidden = false;
+  document.querySelector('.tabs').hidden = false;
+  $('#disc').hidden = false;
+  setTab('chat');
+  closeMenu();
+  setNavGlyph();
+}
+function showHome() {
+  document.body.classList.add('on-home');
+  $('#home').hidden = false;
+  $('#homeBack').hidden = true;
+  document.querySelector('.tabs').hidden = true;
+  $('#chat').hidden = true;
+  $('#parcel').hidden = true;
+  $('#tl').hidden = true;
+  $('#quick').hidden = true;
+  $('#ask').hidden = true;
+  $('#disc').hidden = true;
+  closeMenu();
+  setHash('');
+  renderHome();
+  window.scrollTo(0, 0);
+}
+function openChat(topic) {
+  enterApp();
+  setTab('chat');
+  if (!$('#chat').children.length) greet();
+  if (topic) show(topic);
+  setHash(topic || 'chat');
+}
+function goNav(id) {
+  if (id === 'home') return showHome();
+  if (!D && id !== 'parcel_apply') return;
+  if (id === 'chat') return openChat();
+  if (id === 'parcel_apply') { location.href = parcelUrl(); return; }
+  if (id === 'foreign_en') {
+    lang = 'en';
+    const url = new URL(location.href);
+    url.searchParams.set('lang', 'en');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    applyLang();
+    $('#chat').innerHTML = '';
+    return openChat('foreign');
+  }
+  if (id === 'games' || id === 'parking' || id === 'archive' || id === 'foreign' || id === 'timeline' || id === 'parcel' || id === 'stores' || item(id)) {
+    enterApp();
+    if (id === 'timeline') { setTab('tl'); setHash('timeline'); return; }
+    if (id === 'parcel') { show('parcel'); setHash('parcel'); return; }
+    return openChat(id === 'chat' ? '' : id);
+  }
+}
 function guideNode() { return MParcel.guideHTML(P, lang, seoulNow(), D.meta.phone); }
 function refreshGuide() {
   const html = guideNode();
@@ -65,14 +124,17 @@ function refreshGuide() {
 }
 function showParcel(focusForm) {
   if (focusForm) { location.href = parcelUrl(); return; }
+  enterApp();
   add(`<div class="parcel-live">${guideNode()}</div><div class="btns">${btn('parcel_apply', MParcel.t(lang, 'apply'))}${btn('contact', T(item('contact').label))}${btn('home', L().home)}${btn('report', L().report)}</div>`);
   setTab('parcel');
   const el = document.getElementById('parcel');
   if (el) el.scrollTop = 0;
 }
 function show(id) {
-  if (id == 'home') return greet();
-  if (id == 'timeline') return setTab('tl');
+  if (id == 'home') return showHome();
+  if (id == 'chat') return openChat();
+  if (onHome() && id != 'map' && id != 'report') enterApp();
+  if (id == 'timeline') { setTab('tl'); return; }
   if (id == 'map') { window.open(D.meta.map_url, '_blank'); return; }
   if (id == 'report') return add(fmtLine(L().reportMsg));
   if (id == 'parcel' || id == 'parcel_apply') return showParcel(id == 'parcel_apply');
@@ -281,11 +343,300 @@ async function handleAct(el) {
     try { await navigator.share({ text }); } catch (e) { /* 사용자가 공유를 닫은 경우 */ }
   }
 }
+function weekdayKo(dow) { return ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][dow]; }
+function weekdayEn(dow) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][dow]; }
+function todayLabel() {
+  const n = seoulNow();
+  return lang == 'en' ? `${+n.m}.${+n.d} ${weekdayEn(n.dow)}` : `${+n.m}.${+n.d} ${weekdayKo(n.dow)}`;
+}
+function noticeLine() {
+  const list = currentNotices();
+  if (list.length) return list[0].title;
+  if (!D) return L().noticeWait;
+  const cut = (P && P.cutoff && P.cutoff.time) || (D.parcel_info.cutoff && D.parcel_info.cutoff.time) || '';
+  const checked = String(D.meta.last_checked || '').replace(/\s*\(.*\)\s*$/, '');
+  if (lang == 'en') return 'Parcel cut-off ' + cut + (checked ? ' · Parking info ' + checked : '');
+  return '시외 택배 마감 ' + cut + (checked ? ' · 주차 확인 ' + checked : '');
+}
+let noticesRaw = null, noticeOpenId = '', noticeExpanded = false;
+function pickText(v) {
+  if (v == null) return '';
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'object') return String((lang == 'en' ? (v.en || v.ko) : (v.ko || v.en)) || '').trim();
+  return '';
+}
+function noticeDateValue(v) {
+  if (!v) return '';
+  let d = null;
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+  if (typeof v.toDate === 'function') d = v.toDate();
+  else if (typeof v.seconds === 'number') d = new Date(v.seconds * 1000);
+  else if (v instanceof Date) d = v;
+  if (!d || isNaN(d.getTime())) return typeof v === 'string' ? v.trim() : '';
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+function normalizeNotice(id, data) {
+  if (!data || data.published === false || data.public === false || data.hidden === true) return null;
+  const title = pickText(data.title) || pickText(data.subject) || pickText(data.headline);
+  const body = pickText(data.body) || pickText(data.content) || pickText(data.text) || pickText(data.message);
+  if (!title && !body) return null;
+  const date = noticeDateValue(data.date || data.publishedAt || data.createdAt || data.updatedAt);
+  return {
+    id: String(id),
+    title: title || body.slice(0, 42),
+    body: body || title,
+    date,
+    badge: pickText(data.badge) || pickText(data.category) || (lang == 'en' ? 'Notice' : '공지'),
+    isNew: data.isNew === true || data.new === true
+  };
+}
+function fallbackNotices() {
+  if (!D) return [];
+  const en = lang == 'en';
+  const cut = (P && P.cutoff && P.cutoff.time) || (D.parcel_info.cutoff && D.parcel_info.cutoff.time) || '';
+  const list = [];
+  const adminNotice = P && P.notice ? pickText(P.notice) : '';
+  if (adminNotice) list.push({ id: 'parcel-admin', title: en ? 'Parcel notice' : '택배 공지', summary: adminNotice, body: adminNotice, date: '', badge: en ? 'Parcel' : '택배', isNew: false, clamp: true });
+  list.push({
+    id: 'parcel-cutoff',
+    title: en ? 'Out-of-town parcel cut-off' : '시외 택배 접수 마감',
+    summary: en ? 'Drop-off closes at the time below.' : '시외 택배는 아래 시각에 접수가 마감됩니다.',
+    facts: [
+      { k: en ? 'Cut-off' : '마감', v: cut, em: true },
+      { k: en ? 'Fee basis' : '요금', v: en ? 'Items packed in a box. Over 15 kg: ask us.' : '박스(상자) 포장 기준. 15kg 초과는 상인회 문의' },
+      { k: en ? 'Phone' : '문의', v: en ? '+82-42-272-8903' : '042-272-8903', em: true, tel: true }
+    ],
+    date: '',
+    badge: en ? 'Parcel' : '택배',
+    isNew: false
+  });
+  const park = item('parking');
+  const checked = String(D.meta.last_checked || '').replace(/\s*\(.*\)\s*$/, '');
+  if (park) list.push({
+    id: 'parking',
+    title: en ? 'Public parking guide' : '공영주차장 이용 안내',
+    summary: en ? 'Lots 1 and 2 are unattended and open 24 hours.' : '제1·제2공영주차장은 24시간 무인으로 운영합니다.',
+    facts: [
+      { k: en ? 'Lots 1 & 2' : '제1·제2공영주차장', v: en ? 'Unattended, open 24 h. 1 hour free with a shop voucher.' : '24시간 무인 운영 (점포 이용 시 1시간 무료 할인권)' },
+      { k: en ? 'Free hours' : '무료 시간', v: en ? 'Sundays and public holidays. Also free after 20:00 on weekdays and after 14:00 on Saturday.' : '일요일·공휴일 무료 / 평일 20시·토 14시 이후 무료' },
+      { k: en ? 'Roadside & riverside' : '노상·천변주차장', v: en ? 'Free to use.' : '무료 이용 가능' }
+    ],
+    more: 'parking',
+    moreLabel: en ? 'See full parking guide' : '전체 주차 안내 보기',
+    date: checked,
+    badge: en ? 'Parking' : '주차',
+    isNew: false
+  });
+  list.push({
+    id: 'contact',
+    title: en ? 'Merchants association' : '상인회 안내',
+    summary: en ? 'This guide is unofficial. Confirm important details with the association or the shop.' : '이 안내는 상인회 공식 서비스가 아닙니다. 중요한 내용은 상인회나 점포에 확인해 주세요.',
+    facts: [
+      { k: en ? 'Phone' : '전화', v: en ? '+82-42-272-8903' : '042-272-8903', em: true, tel: true },
+      { k: en ? 'Address' : '주소', v: en ? D.meta.address_en : D.meta.address },
+      { k: en ? 'Operator' : '운영', v: en ? 'Unofficial guide by Jsquare' : 'Jsquare가 운영하는 비공식 안내' }
+    ],
+    date: '',
+    badge: en ? 'Guide' : '안내',
+    isNew: false
+  });
+  return list;
+}
+function currentNotices() {
+  if (noticesRaw && noticesRaw.length) {
+    const rows = noticesRaw.map(([id, data]) => normalizeNotice(id, data)).filter(Boolean)
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    if (rows.length) return rows;
+  }
+  return fallbackNotices();
+}
+function noticeBadgeText(n) {
+  if (!n) return lang == 'en' ? 'Notice' : '공지';
+  if (n.isNew) return 'NEW';
+  return n.badge || (lang == 'en' ? 'Notice' : '공지');
+}
+function noticeItemHTML(n, on) {
+  return `<button type="button" class="notice-item${on ? ' on' : ''}" data-notice="${esc(n.id)}"><span class="notice-meta"><span class="n-badge">${esc(noticeBadgeText(n))}</span>${n.date ? `<time datetime="${esc(n.date)}">${esc(n.date)}</time>` : ''}</span><strong>${esc(n.title)}</strong></button>`;
+}
+function renderNotices() {
+  const list = currentNotices();
+  const latest = list[0];
+  if ($('#noticeText')) $('#noticeText').textContent = latest ? latest.title : noticeLine();
+  if ($('#noticeBadge')) $('#noticeBadge').textContent = latest ? noticeBadgeText(latest) : (lang == 'en' ? 'Notice' : '공지');
+  if ($('#noticeCardTitle')) $('#noticeCardTitle').textContent = lang == 'en' ? 'Latest notices' : '최신 공지 알림';
+  const all = document.querySelector('.notice-all');
+  if (all) all.textContent = lang == 'en' ? 'All' : '전체';
+  if ($('#noticeList')) $('#noticeList').innerHTML = list.slice(0, 3).map(n => noticeItemHTML(n, false)).join('');
+  if ($('#noticeSheet') && !$('#noticeSheet').hidden) renderNoticeSheet();
+}
+function factValueHTML(f) {
+  const text = f.em ? '<b>' + esc(f.v) + '</b>' : esc(f.v);
+  if (!f.tel) return text;
+  const href = String(f.v).indexOf('+82') === 0 ? 'tel:+82422728903' : 'tel:+82422728903';
+  return '<a class="tel" href="' + href + '">' + text + '</a>';
+}
+function noticeIsLong(n) {
+  const body = String(n.body || n.summary || '');
+  return n.clamp || body.length > 90 || body.split('\n').length > 3;
+}
+function noticeDetailHTML(cur) {
+  const meta = `<span class="notice-meta"><span class="n-badge">${esc(noticeBadgeText(cur))}</span>${cur.date ? `<time datetime="${esc(cur.date)}">${esc(cur.date)}</time>` : ''}</span>`;
+  if (cur.facts && cur.facts.length) {
+    return `<article class="notice-detail">${meta}<h3>${esc(cur.title)}</h3><p class="notice-lead">${esc(cur.summary || '')}</p><dl class="notice-facts">${cur.facts.map(f => `<div><dt>${esc(f.k)}</dt><dd>${factValueHTML(f)}</dd></div>`).join('')}</dl>${cur.more ? `<button type="button" class="notice-more" data-notice-go="${esc(cur.more)}">${esc(cur.moreLabel)}</button>` : ''}</article>`;
+  }
+  const body = cur.body || cur.summary || '';
+  const long = noticeIsLong(cur);
+  const open = !long || noticeExpanded;
+  return `<article class="notice-detail">${meta}<h3>${esc(cur.title)}</h3>${cur.summary && cur.summary !== body ? `<p class="notice-lead">${esc(cur.summary)}</p>` : ''}<p class="notice-body${open ? '' : ' clamp'}">${esc(body)}</p>${long ? `<button type="button" class="notice-more" data-notice-expand>${esc(noticeExpanded ? (lang == 'en' ? 'Show less' : '접기') : (lang == 'en' ? 'Read more' : '더 보기'))}</button>` : ''}</article>`;
+}
+function renderNoticeSheet() {
+  const list = currentNotices();
+  const cur = list.find(n => n.id === noticeOpenId) || list[0];
+  if (!cur) return;
+  noticeOpenId = cur.id;
+  $('#noticeSheetTitle').textContent = lang == 'en' ? 'Notices' : '공지';
+  $('#noticeClose').setAttribute('aria-label', lang == 'en' ? 'Close notices' : '공지 닫기');
+  $('#noticeSheetBody').innerHTML = noticeDetailHTML(cur) + list.map(n => noticeItemHTML(n, n.id === cur.id)).join('');
+}
+function openNotice(id) {
+  const list = currentNotices();
+  if (!list.length) return;
+  const next = (!id || id === 'latest' || id === 'all') ? list[0].id : id;
+  if (next !== noticeOpenId) noticeExpanded = false;
+  noticeOpenId = next;
+  renderNoticeSheet();
+  $('#noticeSheet').hidden = false;
+  $('#noticeClose').focus();
+}
+function closeNotice() {
+  const sheet = $('#noticeSheet');
+  if (sheet) sheet.hidden = true;
+}
+async function listenNotices() {
+  const c = await cloud();
+  if (!c) return;
+  c.fs.onSnapshot(c.fs.collection(c.db, 'notices'), snap => {
+    noticesRaw = snap.docs.map(d => [d.id, d.data()]);
+    if (!noticesRaw.length) noticesRaw = null;
+    renderNotices();
+  }, () => { noticesRaw = null; renderNotices(); });
+}
+const SVG = {
+  chat: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16.2V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v5.1a2.8 2.8 0 0 1-2.8 2.8H9.2L5 18.4z"/></svg>',
+  home: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2 12 4l8 7.2"/><path d="M7 10.2V20h10v-9.8"/></svg>',
+  box: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4v-9z"/><path d="M12 12 3.5 7.5M12 12l8.5-4.5M12 12v8.5"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6-5.1 6-10a6 6 0 1 0-12 0c0 4.9 6 10 6 10z"/><circle cx="12" cy="11" r="2.1"/></svg>',
+  game: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.2" height="7.2" rx="2"/><rect x="13.8" y="3" width="7.2" height="7.2" rx="2"/><rect x="3" y="13.8" width="7.2" height="7.2" rx="2"/><rect x="13.8" y="13.8" width="7.2" height="7.2" rx="2"/></svg>'
+};
+function badge(kind) { return `<span class="tile-badge ${kind}" aria-hidden="true">${SVG[kind === 'ai' ? 'chat' : kind === 'parcel' ? 'box' : kind === 'park' ? 'pin' : 'game']}</span>`; }
+function setNavGlyph() {
+  const b = $('#navHome');
+  if (!b) return;
+  b.innerHTML = onHome() ? SVG.chat : SVG.home;
+  b.setAttribute('aria-label', onHome() ? L().chatOpen : L().homeBack);
+}
+function closeMenu() {
+  const p = $('#menuPanel');
+  if (!p) return;
+  p.hidden = true;
+  const b = $('#menuBtn');
+  if (b) b.setAttribute('aria-expanded', 'false');
+}
+function openMenu() {
+  renderMenu();
+  $('#menuPanel').hidden = false;
+  $('#menuBtn').setAttribute('aria-expanded', 'true');
+  $('#menuClose').focus();
+}
+function renderMenu() {
+  if (!D) return;
+  const extras = [
+    ['chat', '💬 ' + L().chatTitle],
+    ['parcel_apply', '📦 ' + L().parcelApply],
+    ['parcel', '📦 ' + T(item('parcel').label)],
+    ['timeline', '📜 ' + L().timeline],
+    ['stores', '🏪 ' + SL().quick],
+    ['games', '🎮 ' + T(item('games').label)]
+  ];
+  const seen = new Set(extras.map(x => x[0]));
+  const rest = D.items.filter(i => !seen.has(i.id) && i.id !== 'parcel_apply').map(i => [i.id, i.icon + ' ' + T(i.label)]);
+  $('#menuList').innerHTML = extras.concat(rest).map(([id, label]) => `<button type="button" data-nav="${esc(id)}">${esc(label)}</button>`).join('')
+    + `<a href="merchant.html">${esc(L().merchant)}</a>`
+    + `<a href="admin.html?lang=${lang === 'en' ? 'en' : 'ko'}">${esc(L().admin)}</a>`;
+}
+function renderHome() {
+  const n = seoulNow();
+  const dateEl = $('#todayDate');
+  if (dateEl) {
+    dateEl.dateTime = n.y + '-' + n.m + '-' + n.d;
+    dateEl.textContent = todayLabel();
+  }
+  renderNotices();
+  if ($('#brandTitle')) $('#brandTitle').textContent = L().brand;
+  if ($('#brandSub')) $('#brandSub').textContent = L().brandSub;
+  const ai = document.querySelector('.tile-ai');
+  if (ai) ai.innerHTML = `${badge('ai')}<span class="tile-kicker">${esc(L().aiKicker)}</span><strong>${esc(L().ai)}</strong><span class="tile-desc">${esc(L().aiDesc)}</span>`;
+  const pc = document.querySelector('.tile-parcel');
+  if (pc) pc.innerHTML = `<span class="tile-copy"><strong>${esc(L().parcelTile)}</strong><span class="tile-desc">${esc(L().parcelDesc)}</span></span>${badge('parcel')}`;
+  const pk = document.querySelector('.tile-park');
+  if (pk) pk.innerHTML = `${badge('park')}<strong>${esc(L().parkTile)}</strong>`;
+  const gm = document.querySelector('.tile-game');
+  if (gm) gm.innerHTML = `${badge('game')}<strong>${esc(L().gameTile)}</strong><span class="tile-desc">${esc(L().gameDesc)}</span>`;
+  const strip = document.querySelectorAll('.strip [data-nav], .strip a');
+  if (strip[0]) strip[0].textContent = L().archive;
+  if (strip[1]) strip[1].textContent = L().foreign;
+  if (strip[2]) strip[2].textContent = L().merchant;
+  document.querySelectorAll('.home-tabs [data-htab]').forEach(b => {
+    b.textContent = b.dataset.htab === 'news' ? L().news : L().find;
+  });
+  if ($('#homeBackBtn')) $('#homeBackBtn').textContent = L().homeBackBtn;
+  if ($('#menuTitle')) $('#menuTitle').textContent = L().menuTitle;
+  if ($('#menuBtn')) $('#menuBtn').setAttribute('aria-label', L().menu);
+  if ($('#menuClose')) $('#menuClose').setAttribute('aria-label', L().menuClose);
+  setNavGlyph();
+  renderHomeNews();
+  renderHomeFind();
+  renderPromo();
+}
+function renderHomeNews() {
+  const box = $('#homeNews');
+  if (!box || !D) return;
+  const opened = D.timeline.find(e => e.year === '1967');
+  const modern = D.timeline.find(e => e.year === '2005');
+  const lines = [];
+  if (opened) lines.push((lang == 'en' ? opened.text.en : opened.text.ko) + ' (' + opened.year + ')');
+  if (modern) lines.push((lang == 'en' ? modern.text.en : modern.text.ko) + ' (' + modern.year + ')');
+  lines.push(lang == 'en' ? 'Address: ' + D.meta.address_en : '주소: ' + D.meta.address);
+  lines.push(lang == 'en' ? 'Merchants association: +82-42-272-8903' : '상인회: ' + D.meta.phone);
+  if (D.meta.last_checked) lines.push(lang == 'en' ? 'Parking last checked: ' + D.meta.last_checked : '주차 안내 최종 확인: ' + D.meta.last_checked);
+  const cut = (P && P.cutoff && P.cutoff.time) || D.parcel_info.cutoff.time;
+  lines.push(lang == 'en' ? 'Out-of-town parcel cut-off: ' + cut : '시외 택배 접수 마감: ' + cut);
+  box.innerHTML = '<h2>' + esc(L().news) + '</h2>' + lines.map(s => '<p>' + esc(s) + '</p>').join('')
+    + '<p class="s">' + esc(lang == 'en' ? D.disclaimer.en : D.disclaimer.ko) + '</p>';
+}
+function renderHomeFind() {
+  const box = $('#homeFind');
+  if (!box || !D) return;
+  const ids = D.items.filter(i => i.quick && i.id !== 'parcel_apply').map(i => i.id);
+  const btns = ids.map(id => {
+    const it = item(id);
+    return `<button type="button" data-nav="${esc(id)}"><span class="find-ico" aria-hidden="true">${it.icon}</span><span>${esc(T(it.label))}</span></button>`;
+  }).join('') + `<button type="button" data-nav="stores"><span class="find-ico" aria-hidden="true">🏪</span><span>${esc(SL().quick)}</span></button>`;
+  box.innerHTML = '<h2>' + esc(L().find) + '</h2><div class="home-find">' + btns + '</div>';
+}
+function renderPromo() {
+  const a = $('#promoBanner');
+  if (!a || !D) return;
+  a.href = D.meta.map_url;
+  $('#promoAddr').textContent = lang == 'en' ? D.meta.address_en : D.meta.address;
+  $('#promoNote').textContent = L().promoNote;
+  a.querySelector('b').textContent = L().promo;
+}
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.lang == lang));
-  $('#badge').textContent = L().badge;
-  $('#appName').textContent = lang == 'en' ? 'Munchang Market Helper' : D.meta.name;
+  if ($('#badge')) $('#badge').textContent = L().badge;
+  if ($('#appName')) $('#appName').textContent = lang == 'en' ? 'Munchang Market Helper' : D.meta.name;
   $('#q').placeholder = L().ph;
   $('#ask button').textContent = L().send;
   $('#tabChat span').textContent = L().chat;
@@ -296,6 +647,8 @@ function applyLang() {
   renderQuick();
   renderTl();
   renderParcel();
+  renderHome();
+  if (!$('#menuPanel').hidden) renderMenu();
 }
 function cloud() {
   if (cloudP) return cloudP;
@@ -315,15 +668,51 @@ function cloud() {
 document.addEventListener('click', e => {
   const act = e.target.closest('[data-act]');
   if (act && act.dataset.act !== 'sms') { e.preventDefault(); handleAct(act); return; }
+  if (e.target.closest('#noticeClose') || e.target.id === 'noticeSheet') { closeNotice(); return; }
+  if (e.target.closest('[data-notice-expand]')) { noticeExpanded = !noticeExpanded; renderNoticeSheet(); return; }
+  const noticeGo = e.target.closest('[data-notice-go]');
+  if (noticeGo) { closeNotice(); goNav(noticeGo.dataset.noticeGo); return; }
+  const noticeBtn = e.target.closest('[data-notice]');
+  if (noticeBtn) { e.preventDefault(); openNotice(noticeBtn.dataset.notice); return; }
+  const nav = e.target.closest('[data-nav]');
+  if (nav) { e.preventDefault(); goNav(nav.dataset.nav); return; }
+  const htab = e.target.closest('[data-htab]');
+  if (htab) {
+    document.querySelectorAll('[data-htab]').forEach(b => { const on = b === htab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    $('#homeNews').hidden = htab.dataset.htab !== 'news';
+    $('#homeFind').hidden = htab.dataset.htab !== 'find';
+    return;
+  }
+  if (e.target.closest('#menuBtn')) { openMenu(); return; }
+  if (e.target.closest('#menuClose') || e.target.id === 'menuPanel') { closeMenu(); return; }
+  if (e.target.closest('#navHome') || e.target.closest('#homeBackBtn')) {
+    if (onHome()) goNav('chat'); else showHome();
+    return;
+  }
   const g = e.target.closest('[data-go]');
   if (g) { if (!g.closest('.me')) add(esc(g.textContent), 'me'); show(g.dataset.go); }
   const l = e.target.closest('[data-lang]');
-  if (l) { lang = l.dataset.lang; applyLang(); $('#chat').innerHTML = ''; greet(); }
+  if (l) {
+    lang = l.dataset.lang;
+    applyLang();
+    if (onHome()) return;
+    $('#chat').innerHTML = '';
+    greet();
+  }
 });
 $('#tabChat').onclick = () => setTab('chat');
 $('#tabParcel').onclick = () => setTab('parcel');
 $('#tabTl').onclick = () => setTab('tl');
 $('#ask').onsubmit = e => { e.preventDefault(); const v = $('#q').value.trim(); if (v) { answer(v); $('#q').value = ''; } };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeNotice(); closeMenu(); } });
+window.addEventListener('hashchange', () => {
+  if (!D) return;
+  const h = location.hash.slice(1);
+  if (!h || h === 'home') { if (!onHome()) showHome(); return; }
+  enterApp();
+  if (!$('#chat').children.length) greet();
+  show(h);
+});
 window.addEventListener('storage', e => {
   if (e.key === MParcel.KEYS.settings && !cloudLive) {
     P = MParcel.merge(D.parcel_info, MParcel.loadJSON(MParcel.KEYS.settings, null));
@@ -331,13 +720,17 @@ window.addEventListener('storage', e => {
   }
 });
 try { localStorage.removeItem(MParcel.KEYS.apps); } catch (e) { /* 예전 버전이 이 기기에 남긴 신청서(개인정보) 삭제 */ }
+renderHome();
 fetch('data.json').then(r => r.json()).then(async d => {
   D = d;
   P = MParcel.merge(d.parcel_info, MParcel.loadJSON(MParcel.KEYS.settings, null));
   applyLang();
-  greet();
   const h = location.hash.slice(1);
-  if (h) show(h);
+  if (h && h !== 'home') {
+    enterApp();
+    greet();
+    show(h);
+  } else showHome();
   const c = await cloud();
   if (!c) return;
   c.fs.onSnapshot(c.fs.doc(c.db, 'settings', 'parcel'), snap => {
@@ -345,6 +738,8 @@ fetch('data.json').then(r => r.json()).then(async d => {
     cloudLive = true;
     P = MParcel.merge(D.parcel_info, snap.data());
     refreshGuide();
+    if (onHome()) renderHome();
   }, () => {});
+  listenNotices();
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
