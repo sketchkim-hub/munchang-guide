@@ -69,7 +69,7 @@ function enterApp() {
   $('#disc').hidden = false;
   setTab('chat');
   closeMenu();
-  if ($('#navHome')) { $('#navHome').textContent = '🏠'; $('#navHome').setAttribute('aria-label', L().homeBack); }
+  setNavGlyph();
 }
 function showHome() {
   document.body.classList.add('on-home');
@@ -319,11 +319,25 @@ function todayLabel() {
   return lang == 'en' ? `${+n.m}.${+n.d} ${weekdayEn(n.dow)}` : `${+n.m}.${+n.d} ${weekdayKo(n.dow)}`;
 }
 function noticeLine() {
-  if (!D) return '📢 ' + L().noticeWait;
+  if (!D) return L().noticeWait;
   const cut = (P && P.cutoff && P.cutoff.time) || (D.parcel_info.cutoff && D.parcel_info.cutoff.time) || '';
   const checked = String(D.meta.last_checked || '').replace(/\s*\(.*\)\s*$/, '');
-  if (lang == 'en') return '📢 Parcel cut-off ' + cut + (checked ? ' · Parking info ' + checked : '');
-  return '📢 시외 택배 마감 ' + cut + (checked ? ' · 주차 확인 ' + checked : '');
+  if (lang == 'en') return 'Parcel cut-off ' + cut + (checked ? ' · Parking info ' + checked : '');
+  return '시외 택배 마감 ' + cut + (checked ? ' · 주차 확인 ' + checked : '');
+}
+const SVG = {
+  chat: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16.2V7.8A2.8 2.8 0 0 1 7.8 5h8.4A2.8 2.8 0 0 1 19 7.8v5.1a2.8 2.8 0 0 1-2.8 2.8H9.2L5 18.4z"/></svg>',
+  home: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2 12 4l8 7.2"/><path d="M7 10.2V20h10v-9.8"/></svg>',
+  box: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4v-9z"/><path d="M12 12 3.5 7.5M12 12l8.5-4.5M12 12v8.5"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6-5.1 6-10a6 6 0 1 0-12 0c0 4.9 6 10 6 10z"/><circle cx="12" cy="11" r="2.1"/></svg>',
+  game: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.2" height="7.2" rx="2"/><rect x="13.8" y="3" width="7.2" height="7.2" rx="2"/><rect x="3" y="13.8" width="7.2" height="7.2" rx="2"/><rect x="13.8" y="13.8" width="7.2" height="7.2" rx="2"/></svg>'
+};
+function badge(kind) { return `<span class="tile-badge ${kind}" aria-hidden="true">${SVG[kind === 'ai' ? 'chat' : kind === 'parcel' ? 'box' : kind === 'park' ? 'pin' : 'game']}</span>`; }
+function setNavGlyph() {
+  const b = $('#navHome');
+  if (!b) return;
+  b.innerHTML = onHome() ? SVG.chat : SVG.home;
+  b.setAttribute('aria-label', onHome() ? L().chatOpen : L().homeBack);
 }
 function closeMenu() {
   const p = $('#menuPanel');
@@ -365,13 +379,13 @@ function renderHome() {
   if ($('#brandTitle')) $('#brandTitle').textContent = L().brand;
   if ($('#brandSub')) $('#brandSub').textContent = L().brandSub;
   const ai = document.querySelector('.tile-ai');
-  if (ai) ai.innerHTML = `<span class="tile-kicker">${esc(L().aiKicker)}</span><strong>${esc(L().ai)}</strong><span class="tile-desc">${esc(L().aiDesc)}</span>`;
+  if (ai) ai.innerHTML = `${badge('ai')}<span class="tile-kicker">${esc(L().aiKicker)}</span><strong>${esc(L().ai)}</strong><span class="tile-desc">${esc(L().aiDesc)}</span>`;
   const pc = document.querySelector('.tile-parcel');
-  if (pc) pc.innerHTML = `<span class="tile-copy"><strong>${esc(L().parcelTile)}</strong><span class="tile-desc">${esc(L().parcelDesc)}</span></span><span class="tile-ico" aria-hidden="true">📦</span>`;
+  if (pc) pc.innerHTML = `<span class="tile-copy"><strong>${esc(L().parcelTile)}</strong><span class="tile-desc">${esc(L().parcelDesc)}</span></span>${badge('parcel')}`;
   const pk = document.querySelector('.tile-park');
-  if (pk) pk.innerHTML = `<span class="tile-ico" aria-hidden="true">🅿️</span><strong>${esc(L().parkTile)}</strong>`;
+  if (pk) pk.innerHTML = `${badge('park')}<strong>${esc(L().parkTile)}</strong>`;
   const gm = document.querySelector('.tile-game');
-  if (gm) gm.innerHTML = `<span class="tile-ico" aria-hidden="true">🎮</span><strong>${esc(L().gameTile)}</strong><span class="tile-desc">${esc(L().gameDesc)}</span>`;
+  if (gm) gm.innerHTML = `${badge('game')}<strong>${esc(L().gameTile)}</strong><span class="tile-desc">${esc(L().gameDesc)}</span>`;
   const strip = document.querySelectorAll('.strip [data-nav], .strip a');
   if (strip[0]) strip[0].textContent = L().archive;
   if (strip[1]) strip[1].textContent = L().foreign;
@@ -383,8 +397,7 @@ function renderHome() {
   if ($('#menuTitle')) $('#menuTitle').textContent = L().menuTitle;
   if ($('#menuBtn')) $('#menuBtn').setAttribute('aria-label', L().menu);
   if ($('#menuClose')) $('#menuClose').setAttribute('aria-label', L().menuClose);
-  if ($('#navHome')) $('#navHome').setAttribute('aria-label', onHome() ? L().chatOpen : L().homeBack);
-  if ($('#navHome')) $('#navHome').textContent = onHome() ? '💬' : '🏠';
+  setNavGlyph();
   renderHomeNews();
   renderHomeFind();
   renderPromo();
@@ -411,8 +424,8 @@ function renderHomeFind() {
   const ids = D.items.filter(i => i.quick && i.id !== 'parcel_apply').map(i => i.id);
   const btns = ids.map(id => {
     const it = item(id);
-    return `<button type="button" data-nav="${esc(id)}">${it.icon} ${esc(T(it.label))}</button>`;
-  }).join('') + `<button type="button" data-nav="stores">🏪 ${esc(SL().quick)}</button>`;
+    return `<button type="button" data-nav="${esc(id)}"><span class="find-ico" aria-hidden="true">${it.icon}</span><span>${esc(T(it.label))}</span></button>`;
+  }).join('') + `<button type="button" data-nav="stores"><span class="find-ico" aria-hidden="true">🏪</span><span>${esc(SL().quick)}</span></button>`;
   box.innerHTML = '<h2>' + esc(L().find) + '</h2><div class="home-find">' + btns + '</div>';
 }
 function renderPromo() {
