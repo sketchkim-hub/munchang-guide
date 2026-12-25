@@ -18,6 +18,12 @@ def auth_create(uid, email, pw):
         headers={'Content-Type': 'application/json', 'Authorization': 'Bearer owner'})
     urllib.request.urlopen(req).read()
 
+def auth_verify(uid):
+    req = urllib.request.Request('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update',
+        data=json.dumps({'localId': uid, 'emailVerified': True}).encode(),
+        headers={'Content-Type': 'application/json', 'Authorization': 'Bearer owner'})
+    urllib.request.urlopen(req).read()
+
 def make_photo(path):
     im = Image.new('RGB', (2400, 1800))
     d = ImageDraw.Draw(im)
@@ -45,6 +51,7 @@ async def text(pg, t, timeout=15000):
 
 async def main():
     auth_create(ADMIN_UID, 'admin@test.invalid', 'test-pass-1234')
+    auth_verify(ADMIN_UID)
     photo = '/tmp/mc-e2e-photo.jpg'
     make_photo(photo)
     async with async_playwright() as p:

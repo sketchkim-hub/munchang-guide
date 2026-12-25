@@ -1,24 +1,30 @@
 rules_version = '2';
 // 문창시장 안내 도우미 보안 규칙
-// - 관리자: 아래 UID 목록 또는 admins/{uid} 문서(콘솔에서만 추가, 앱에서는 쓰기 불가)
-// - applications: 누구나(비회원 포함) 엄격한 형식으로 "새로" 만들기만 가능.
-//   읽기는 관리자, 그리고 로그인한 본인(ownerUid == 내 uid)만. 수정·삭제는 관리자만.
-// - settings: 누구나 읽기, 관리자만 쓰기. users/{uid}: 본인만 읽기·쓰기, 관리자 읽기.
-// - merchants/{uid}: 상인 가입 신청. 본인은 '대기(pending)'로만 만들 수 있고, 승인·점포 연결은 관리자만.
-//   예외: 유효한 1회용 초대코드 해시로 가입하면 해당 점포에 approved로 바로 연결.
-// - stores/{storeId}: 점포. 공개(published)와 점포 동의(consent)가 모두 true일 때만 누구나 읽기.
-//   관리자는 전부, 승인된 상인은 자기 점포만 읽고 기본 정보·상품·사진·음성 소개를 고칠 수 있음.
-//   상인은 공개 동의(consent)를 켜고 끌 수 있으나, 챗봇 공개(published)를 켤 수는 없음.
-//   stores/{id}/private/notes: 인터뷰 메모·담당자 연락처. 관리자만.
-// - storeInvites/{storeId}: 초대코드 해시·만료·사용 여부. 관리자만. 원문 코드는 저장하지 않음.
-// - inviteCodes/{sha256}: 문서 ID가 초대코드 SHA-256. 코드를 아는 사람만 get 가능. 목록 불가.
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+// admins/{uid}: 콘솔에서만 추가. 앱은 본인 문서 get만.
+// settings/parcel: 공개 택배 안내. 관리자만 쓰기.
+// applications/{MC-YYYYMMDD-XXXX}: 택배 신청. 누구나 create. 읽기는 관리자 또는 ownerUid 본인.
+// users/{uid}: 회원 최소 프로필. nickname/name(선택), phone은 기존 문서 하위 호환만.
+// merchants/{uid}: 상인 가입. pending 생성 또는 초대코드로 approved.
+// storeInvites/{storeId}: 초대 메타. 관리자만.
+// inviteCodes/{sha256}: 해시 키 get만. 목록 불가. 사용·만료 후 재사용 불가.
+// stores/{storeId}: 공개는 published+consent. 하위 products/photos/audio/private.
+//
+// 관리자: 하드코딩 UID 또는 admins/{uid}. 이메일이 있으면 email_verified 필수.
+// 기존 UID 부트스트랩은 유지하고, 미검증 이메일로 admins 문서를 가로채는 경로를 막음.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
       return request.auth != null;
     }
+    function verifiedIfEmail() {
+      return !('email' in request.auth.token)
+        || (request.auth.token.email is string && request.auth.token.email_verified == true);
+    }
     function isAdmin() {
-      return signedIn() && (
+      return signedIn() && verifiedIfEmail() && (
         request.auth.uid in ['5NXYGD7hoFPBOCUJLFG2YXhzCMt1']
         || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
@@ -27,7 +33,10 @@ service cloud.firestore {
       return request.resource.data;
     }
     function str(k, lo, hi) {
-      return d()[k] is string && d()[k].size() >= lo && d()[k].size() <= hi;
+      return k in d() && d()[k] is string && d()[k].size() >= lo && d()[k].size() <= hi;
+    }
+    function optStr(k, hi) {
+      return !(k in d()) || (d()[k] is string && d()[k].size() <= hi);
     }
     function phone(k) {
       return str(k, 8, 20) && d()[k].matches('[0-9+() -]{8,20}');
@@ -39,9 +48,9 @@ service cloud.firestore {
       return d().diff(resource.data).affectedKeys();
     }
     function stamped() {
-      return d().updatedAt == request.time && d().updatedBy == request.auth.uid;
+      return d().updatedAt == request.time && d().updatedBy == request.auth.uid
+        && d().updatedAt is timestamp && d().updatedBy is string;
     }
-    // 승인된 상인이 이 점포의 주인인지: merchants/{내 uid} 문서(관리자만 status·storeId를 바꿀 수 있음)로 판단
     function merchantOf(storeId) {
       let m = /databases/$(database)/documents/merchants/$(request.auth.uid);
       return signedIn() && exists(m)
@@ -56,10 +65,10 @@ service cloud.firestore {
       return s.published == true && s.consent == true;
     }
     function canEditStore(storeId) {
-      return isAdmin() || merchantOf(storeId);
+      return merchantOf(storeId) || isAdmin();
     }
     function canReadStore(storeId) {
-      return isAdmin() || merchantOf(storeId) || storePublic(storeId);
+      return storePublic(storeId) || merchantOf(storeId) || isAdmin();
     }
     function validId(id) {
       return id.matches('[A-Za-z0-9_-]{1,40}');
@@ -72,6 +81,24 @@ service cloud.firestore {
     }
     function sha256Id(id) {
       return id.matches('[a-f0-9]{64}');
+    }
+    function pairMap(m, hi) {
+      return m is map && m.keys().hasOnly(['ko', 'en']) && m.keys().hasAll(['ko', 'en'])
+        && m.ko is string && m.ko.size() <= hi
+        && m.en is string && m.en.size() <= hi;
+    }
+    function rateAt(l, i) {
+      return l.size() <= i || (
+        l[i] is map && l[i].keys().hasOnly(['max_kg', 'price']) && l[i].keys().hasAll(['max_kg', 'price'])
+        && l[i].max_kg is number && l[i].max_kg > 0 && l[i].max_kg < 1000
+        && l[i].price is number && l[i].price >= 0 && l[i].price < 10000000
+      );
+    }
+    function shopAt(l, i) {
+      return l.size() <= i || (l[i] is string && l[i].size() >= 1 && l[i].size() <= 80);
+    }
+    function depAt(l, i) {
+      return l.size() <= i || (l[i] is string && l[i].matches('[0-9]{2}:[0-9]{2}'));
     }
 
     function validApplication(id) {
@@ -89,8 +116,8 @@ service cloud.firestore {
           'consent', 'status', 'lang', 'ownerUid'
         ])
         && id.matches('MC-[0-9]{8}-[A-Z2-9]{4,8}')
-        && d().id == id
-        && d().createdAt == request.time
+        && d().id == id && d().id is string
+        && d().createdAt == request.time && d().createdAt is timestamp
         && str('senderName', 1, 80)
         && phone('senderPhone')
         && str('shopName', 0, 80)
@@ -101,60 +128,119 @@ service cloud.firestore {
         && d().qty is int && d().qty >= 1 && d().qty <= 999
         && str('weightId', 1, 20)
         && str('weightLabel', 0, 40)
-        && d()['service'] == 'intercity'
+        && d()['service'] == 'intercity' && d()['service'] is string
         && str('estimateText', 0, 200)
         && d().date is string && d().date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
         && str('note', 0, 500)
-        && d().consent == true
-        && d().status == 'received'
-        && d().lang in ['ko', 'en']
+        && d().consent == true && d().consent is bool
+        && d().status == 'received' && d().status is string
+        && d().lang in ['ko', 'en'] && d().lang is string
         && (
           !('ownerUid' in keys)
-          || (signedIn() && d().ownerUid == request.auth.uid)
+          || (signedIn() && d().ownerUid == request.auth.uid && d().ownerUid is string
+              && d().ownerUid.size() >= 1 && d().ownerUid.size() <= 128)
         );
     }
 
+    function validRates(l) {
+      return l is list && l.size() >= 1 && l.size() <= 10
+        && rateAt(l, 0) && rateAt(l, 1) && rateAt(l, 2) && rateAt(l, 3)
+        && rateAt(l, 4) && rateAt(l, 5) && rateAt(l, 6) && rateAt(l, 7)
+        && rateAt(l, 8) && rateAt(l, 9);
+    }
+    function validShops(l) {
+      return l is list && l.size() <= 20
+        && (l.size() == 0 || (l[0] is string && l[0].size() >= 1 && l[0].size() <= 80));
+    }
+    function validSettingsKeys() {
+      let keys = d().keys();
+      return keys.hasOnly([
+          'notice', 'cutoff', 'same_day', 'rates', 'over_kg', 'over_label',
+          'rate_condition', 'box_spec', 'holidays', 'carrier', 'dropoff',
+          'tracking', 'contact_phone', 'cautions', 'kakao_url', 'shops', 'updatedAt'
+        ])
+        && keys.hasAll([
+          'notice', 'cutoff', 'rates', 'over_kg', 'over_label', 'rate_condition',
+          'contact_phone', 'kakao_url', 'shops', 'updatedAt'
+        ]);
+    }
+    function mapStr(m, k, hi) {
+      return m is map && k in m && m[k] is string && m[k].size() <= hi;
+    }
+    function validSettings() {
+      return validSettingsKeys()
+        && mapStr(d().notice, 'ko', 500) && mapStr(d().notice, 'en', 500)
+        && mapStr(d().over_label, 'ko', 80) && mapStr(d().over_label, 'en', 80)
+        && mapStr(d().rate_condition, 'ko', 200)
+        && d().cutoff is map && d().cutoff.time is string && d().cutoff.time.size() <= 5
+        && validRates(d().rates)
+        && d().over_kg is number && d().over_kg > 0 && d().over_kg < 1000
+        && d().contact_phone is string && d().contact_phone.size() <= 40
+        && d().kakao_url is string && d().kakao_url.size() <= 300
+        && (d().kakao_url == '' || d().kakao_url.matches('https://.*'))
+        && validShops(d().shops)
+        && d().updatedAt is string && d().updatedAt.size() <= 40
+        && (!('same_day' in d()) || (d().same_day is map && d().same_day.departures is list && d().same_day.departures.size() <= 12));
+    }
+
+    function validProfile() {
+      return d().keys().hasOnly(['name', 'nickname', 'phone', 'updatedAt'])
+        && d().keys().hasAll(['updatedAt'])
+        && optStr('name', 80)
+        && optStr('nickname', 40)
+        && (!('phone' in d()) || (d().phone is string && d().phone.size() <= 20 && d().phone.matches('[0-9+() -]{0,20}')))
+        && d().updatedAt == request.time && d().updatedAt is timestamp;
+    }
+
     match /admins/{uid} {
-      // 본인이 관리자 문서가 있는지만 확인 가능. 추가·삭제는 Firebase 콘솔에서만.
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, write: if false;
     }
 
     match /settings/{id} {
-      allow read: if true;
-      allow create, update: if isAdmin() && id == 'parcel'
-        && d().keys().size() <= 40;
+      allow get: if id == 'parcel';
+      allow list: if false;
+      allow create, update: if isAdmin() && id == 'parcel' && validSettings();
       allow delete: if false;
     }
 
     match /applications/{id} {
       allow create: if validApplication(id);
-      allow get, list: if isAdmin()
+      allow get: if isAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin()
         || (signedIn() && resource.data.ownerUid == request.auth.uid);
       allow update: if isAdmin()
-        && d().diff(resource.data).affectedKeys().hasOnly(['status'])
+        && changed().hasOnly(['status'])
+        && d().status is string
         && d().status in ['received', 'shipped', 'done', 'cancelled'];
       allow delete: if isAdmin();
     }
 
     match /users/{uid} {
-      function validProfile() {
-        return d().keys().hasOnly(['name', 'phone', 'updatedAt'])
-          && d().keys().hasAll(['updatedAt'])
-          && (!('name' in d()) || str('name', 0, 80))
-          && (!('phone' in d()) || (str('phone', 0, 20) && d().phone.matches('[0-9+() -]{0,20}')))
-          && d().updatedAt == request.time;
-      }
       allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
-      allow create, update: if signedIn() && request.auth.uid == uid && validProfile();
+      allow create: if signedIn() && request.auth.uid == uid && validProfile();
+      allow update: if signedIn() && request.auth.uid == uid && validProfile()
+        && resource.data.keys().hasAll(['updatedAt']);
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
-    // ---------- 상인 가입 ----------
     match /merchants/{uid} {
       function merchantFields() {
         return str('name', 1, 40) && str('storeName', 1, 60) && phone('phone');
+      }
+      function validMerchantDoc() {
+        let keys = d().keys();
+        return keys.hasAll(['name', 'storeName', 'phone', 'status', 'createdAt', 'updatedAt'])
+          && keys.hasOnly(['name', 'storeName', 'phone', 'status', 'storeId', 'inviteHash', 'createdAt', 'updatedAt', 'reviewedAt'])
+          && merchantFields()
+          && d().status in ['pending', 'approved', 'rejected'] && d().status is string
+          && d().createdAt is timestamp
+          && d().updatedAt is timestamp
+          && (!('storeId' in keys) || (d().storeId is string && validId(d().storeId)))
+          && (!('inviteHash' in keys) || (d().inviteHash is string && sha256Id(d().inviteHash)))
+          && (!('reviewedAt' in keys) || d().reviewedAt is timestamp);
       }
       function validNew() {
         return d().keys().hasOnly(['name', 'storeName', 'phone', 'status', 'createdAt', 'updatedAt'])
@@ -162,9 +248,9 @@ service cloud.firestore {
           && merchantFields()
           && d().status == 'pending'
           && d().createdAt == request.time
-          && d().updatedAt == request.time;
+          && d().updatedAt == request.time
+          && validMerchantDoc();
       }
-      // 초대코드 가입: 해시 문서를 알고, 같은 거래에서 초대코드를 사용 처리해야 함.
       function validInviteJoin() {
         let hash = d().get('inviteHash', '');
         let inv = get(inviteDoc(hash)).data;
@@ -182,32 +268,42 @@ service cloud.firestore {
           && d().updatedAt == request.time
           && d().reviewedAt == request.time
           && getAfter(inviteDoc(hash)).data.used == true
-          && getAfter(inviteDoc(hash)).data.usedBy == request.auth.uid;
+          && getAfter(inviteDoc(hash)).data.usedBy == request.auth.uid
+          && validMerchantDoc();
       }
-      // 관리자 심사: 상태·연결 점포·심사 시각만. 승인이면 실제 있는 점포에 연결해야 함.
       function validReview() {
         return changed().hasOnly(['status', 'storeId', 'reviewedAt'])
           && d().reviewedAt == request.time
           && d().status in ['pending', 'approved', 'rejected']
+          && d().createdAt == resource.data.createdAt
+          && d().name == resource.data.name
+          && d().storeName == resource.data.storeName
+          && d().phone == resource.data.phone
           && (
             (d().status == 'approved' && d().get('storeId', '') is string
               && validId(d().get('storeId', '')) && exists(storeDoc(d().get('storeId', ''))))
             || (d().status != 'approved' && !('storeId' in d()))
-          );
+          )
+          && validMerchantDoc();
+      }
+      function validSelfEdit() {
+        return request.auth.uid == uid
+          && changed().hasOnly(['name', 'storeName', 'phone', 'updatedAt'])
+          && merchantFields()
+          && d().updatedAt == request.time
+          && d().status == resource.data.status
+          && d().createdAt == resource.data.createdAt
+          && d().get('storeId', '') == resource.data.get('storeId', '')
+          && d().get('inviteHash', '') == resource.data.get('inviteHash', '')
+          && validMerchantDoc();
       }
       allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
       allow create: if signedIn() && request.auth.uid == uid && (validNew() || validInviteJoin());
-      allow update: if signedIn() && (
-        (request.auth.uid == uid
-          && changed().hasOnly(['name', 'storeName', 'phone', 'updatedAt'])
-          && merchantFields() && d().updatedAt == request.time)
-        || (isAdmin() && validReview())
-      );
+      allow update: if signedIn() && (validSelfEdit() || (isAdmin() && validReview()));
       allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
     }
 
-    // ---------- 초대코드 (원문 없음, 해시만) ----------
     match /storeInvites/{storeId} {
       function validInviteMeta() {
         return validId(storeId)
@@ -218,7 +314,7 @@ service cloud.firestore {
           && d().inviteUsed is bool
           && stamped();
       }
-      allow read, delete: if isAdmin();
+      allow get, list, delete: if isAdmin();
       allow create, update: if isAdmin() && validInviteMeta();
     }
 
@@ -229,8 +325,9 @@ service cloud.firestore {
           && d().keys().hasAll(['storeId', 'expiresAt', 'used', 'createdAt'])
           && d().storeId is string && validId(d().storeId) && exists(storeDoc(d().storeId))
           && d().expiresAt is timestamp
-          && d().used == false
-          && d().createdAt == request.time;
+          && d().expiresAt > request.time
+          && d().used == false && d().used is bool
+          && d().createdAt == request.time && d().createdAt is timestamp;
       }
       function consumeInvite() {
         return signedIn()
@@ -239,9 +336,9 @@ service cloud.firestore {
           && d().storeId == resource.data.storeId
           && d().expiresAt == resource.data.expiresAt
           && d().createdAt == resource.data.createdAt
-          && d().used == true
-          && d().usedBy == request.auth.uid
-          && d().usedAt == request.time
+          && d().used == true && d().used is bool
+          && d().usedBy == request.auth.uid && d().usedBy is string
+          && d().usedAt == request.time && d().usedAt is timestamp
           && d().keys().hasOnly(['storeId', 'expiresAt', 'used', 'createdAt', 'usedBy', 'usedAt'])
           && getAfter(merchantDoc(request.auth.uid)).data.status == 'approved'
           && getAfter(merchantDoc(request.auth.uid)).data.inviteHash == hash
@@ -252,18 +349,16 @@ service cloud.firestore {
           && d().storeId == resource.data.storeId
           && d().expiresAt == resource.data.expiresAt
           && d().createdAt == resource.data.createdAt
-          && d().used == true
+          && d().used == true && d().used is bool
           && changed().hasOnly(['used', 'usedBy', 'usedAt']);
       }
-      // 코드 원문을 모르면 문서 ID(해시)를 알 수 없음. 목록은 관리자만.
-      allow get: if true;
-      allow list: if isAdmin();
+      allow get: if sha256Id(hash);
+      allow list: if false;
       allow create: if isAdmin() && validInviteCode();
       allow update: if consumeInvite() || adminRevoke();
       allow delete: if isAdmin();
     }
 
-    // ---------- 점포·상품 ----------
     match /stores/{storeId} {
       function validStore() {
         let keys = d().keys();
@@ -348,13 +443,14 @@ service cloud.firestore {
             && d().sort is int && d().sort >= 0 && d().sort <= 9999
             && stamped();
         }
-        allow read: if canReadStore(storeId);
-        allow create, update: if canEditStore(storeId) && exists(storeDoc(storeId))
+        allow get, list: if canReadStore(storeId);
+        allow create: if canEditStore(storeId) && exists(storeDoc(storeId))
+          && validId(productId) && validProduct();
+        allow update: if canEditStore(storeId) && exists(storeDoc(storeId))
           && validId(productId) && validProduct();
         allow delete: if canEditStore(storeId);
       }
 
-      // 상품 사진: Spark 요금제라 Storage 대신 축소한 JPEG를 base64 글자로 저장 (문서 하나에 사진 하나)
       match /photos/{productId} {
         function validPhoto() {
           return d().keys().hasOnly(['data', 'updatedAt', 'updatedBy'])
@@ -364,13 +460,12 @@ service cloud.firestore {
             && d().data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
             && stamped();
         }
-        allow read: if canReadStore(storeId);
+        allow get, list: if canReadStore(storeId);
         allow create, update: if canEditStore(storeId) && exists(storeDoc(storeId))
           && validId(productId) && validPhoto();
         allow delete: if canEditStore(storeId);
       }
 
-      // 점포주 음성 소개: Spark라 Storage 없이 압축·변환한 오디오를 문서 하나에 저장
       match /audio/{docId} {
         function validAudio() {
           return docId == 'intro'
@@ -383,10 +478,14 @@ service cloud.firestore {
             && d().duration is int && d().duration >= 0 && d().duration <= 60
             && stamped();
         }
-        allow read: if canReadStore(storeId);
+        allow get, list: if canReadStore(storeId);
         allow create, update: if canEditStore(storeId) && exists(storeDoc(storeId)) && validAudio();
         allow delete: if canEditStore(storeId);
       }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

@@ -135,7 +135,7 @@ function show(id) {
   if (id == 'chat') return openChat();
   if (onHome() && id != 'map' && id != 'report') enterApp();
   if (id == 'timeline') { setTab('tl'); return; }
-  if (id == 'map') { window.open(D.meta.map_url, '_blank'); return; }
+  if (id == 'map') { const map = MParcel.safeUrl(D.meta.map_url, ['https:']); if (map) window.open(map, '_blank', 'noopener'); return; }
   if (id == 'report') return add(fmtLine(L().reportMsg));
   if (id == 'parcel' || id == 'parcel_apply') return showParcel(id == 'parcel_apply');
   if (id == 'stores') return showStores();
@@ -627,7 +627,7 @@ function renderHomeFind() {
 function renderPromo() {
   const a = $('#promoBanner');
   if (!a || !D) return;
-  a.href = D.meta.map_url;
+  a.href = MParcel.safeUrl(D.meta.map_url, ['https:']) || '#';
   $('#promoAddr').textContent = lang == 'en' ? D.meta.address_en : D.meta.address;
   $('#promoNote').textContent = L().promoNote;
   a.querySelector('b').textContent = L().promo;

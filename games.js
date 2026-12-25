@@ -69,15 +69,25 @@
   const g = o => o[lang] ?? o.ko;
   const GAME_RE = /게임|야찌|기름받이|길동이|꽃길\s*농장|\bgames?\b|yacht|yahtzee|oil\s*drop|flower\s*farm|투호|토호|tuho|오목|알까기|alkkagi|omok|gomoku|장기|장기고|janggi|테트리스|블록|tetris/i;
 
+  function safeHref(href) {
+    const raw = String(href || '').trim();
+    if (!raw) return '';
+    try {
+      const u = new URL(raw, location.href);
+      return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+    } catch (e) { return ''; }
+  }
   function extLink(href, label, cls) {
-    return '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '<span class="sr-only"> (새 창)</span></a>';
+    const safe = safeHref(href);
+    if (!safe) return '';
+    return '<a class="' + cls + '" href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '<span class="sr-only"> (새 창)</span></a>';
   }
   function card(x) {
     const t = GL();
     if (x.internal) { // 문창가이드 안의 게임: 앱 설치 버튼 없이 같은 창에서 연다
       return '<div class="gamecard"><img class="gicon" src="' + esc(x.icon) + '" alt="" width="72" height="72" loading="lazy">'
         + '<div class="ginfo"><p class="gname"><b>' + esc(g(x.name)) + '</b></p><p class="gdesc">' + esc(g(x.desc)) + '</p>'
-        + '<div class="gbtns"><a class="gbtn gweb ginternal" href="' + esc(x.web) + '">' + esc(t.here) + '</a></div></div></div>';
+        + '<div class="gbtns"><a class="gbtn gweb ginternal" href="' + esc(safeHref(x.web) || '#') + '">' + esc(t.here) + '</a></div></div></div>';
     }
     const install = x.play ? extLink(x.play, t.install, 'gbtn ginstall') : '<span class="gbtn gsoon" aria-disabled="true">' + esc(t.soon) + '</span>';
     const web = x.web ? extLink(x.web, t.try, 'gbtn gweb') : '';

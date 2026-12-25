@@ -12,6 +12,40 @@
   const QA_MAX = 8;
   const TYPES = ['반찬', '떡·한과', '과일', '채소', '수산물', '건어물', '정육', '분식·먹거리', '곡물·잡곡', '양념·장류', '의류·잡화', '생활용품', '기타'];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function safeUrl(u, extra) {
+    const raw = String(u || '').trim();
+    if (!raw) return '';
+    const allow = extra || ['https:', 'http:', 'tel:', 'mailto:'];
+    try {
+      const parsed = new URL(raw, location.href);
+      return allow.indexOf(parsed.protocol) >= 0 ? parsed.href : '';
+    } catch (e) { return ''; }
+  }
+  function passwordIssue(pw) {
+    const s = String(pw || '');
+    if (s.length < 8) return 'short';
+    if (/\s/.test(s)) return 'space';
+    if (/^(.)\1+$/.test(s)) return 'weak';
+    const low = s.toLowerCase();
+    if (['password', 'password1', '12345678', '123456789', 'qwertyui', 'qwerty123', 'abcdefgh', '11111111', '00000000'].indexOf(low) >= 0) return 'weak';
+    if (/^[0-9]+$/.test(s)) return 'weak';
+    return '';
+  }
+  function passwordIssueText(pw) {
+    const k = passwordIssue(pw);
+    if (k === 'short') return '비밀번호는 8자 이상으로 정해 주세요.';
+    if (k === 'space') return '비밀번호에 공백을 넣을 수 없어요.';
+    if (k) return '더 어려운 비밀번호로 정해 주세요. 숫자만 쓰거나 같은 글자를 반복하지 마세요.';
+    return '';
+  }
+  function makeAuthGuard() {
+    let fails = 0, until = 0;
+    return {
+      waitMs() { return Math.max(0, until - Date.now()); },
+      fail() { fails += 1; until = Date.now() + Math.min(30000, 1000 * Math.pow(2, Math.min(fails - 1, 5))); },
+      ok() { fails = 0; until = 0; }
+    };
+  }
   const won = n => (n == null || n === '' ? '' : Number(n).toLocaleString('ko-KR') + '원');
   function priceText(p) {
     if (!p) return '';
@@ -41,8 +75,8 @@
     if (/unavailable|network/.test(c)) return '인터넷 연결을 확인하고 다시 해 주세요.';
     if (/email-already-in-use/.test(c)) return '이미 가입된 이메일이에요. 로그인해 주세요.';
     if (/invalid-email/.test(c)) return '이메일 주소 형식을 확인해 주세요.';
-    if (/weak-password/.test(c)) return '비밀번호는 6자 이상으로 정해 주세요.';
-    if (/invalid-credential|wrong-password|user-not-found/.test(c)) return '이메일 또는 비밀번호가 맞지 않아요.';
+    if (/weak-password/.test(c)) return '비밀번호는 8자 이상, 공백 없이 정해 주세요.';
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return '이메일 또는 비밀번호가 맞지 않아요.';
     if (/too-many/.test(c)) return '시도가 많았어요. 잠시 뒤 다시 해 주세요.';
     return '저장하지 못했어요. 잠시 뒤 다시 해 주세요.' + (c ? ' (' + c + ')' : '');
   }
@@ -438,7 +472,7 @@
       + '<br><span class="s">질문·답 ' + ((p.consumerQA || []).length) + '개</span></div>'
       + '<div class="pact">' + (actions || '') + '</div></article>';
   }
-  window.MStore = { esc, won, priceText, newId, boot, errText, resizePhoto, safePhoto, productForm, bindProductForm, readProductForm,
+  window.MStore = { esc, safeUrl, passwordIssue, passwordIssueText, makeAuthGuard, won, priceText, newId, boot, errText, resizePhoto, safePhoto, productForm, bindProductForm, readProductForm,
     saveProduct, deleteProduct, loadPhoto, fillThumbs, storeFields, introFields, contactFields, readStoreFields, storeWrite, productCard,
     normalizeInvite, formatInvite, randomInvite, inviteHash, inviteJoinUrl, parseCsv, rosterFromCsv,
     pickRecorderMime, compressVoice, voiceFromFile, loadAudio, saveAudio, deleteAudio, refreshStorePhotoFlag, safeAudio,
