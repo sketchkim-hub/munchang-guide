@@ -9,6 +9,7 @@
   const EMU = ['localhost', '127.0.0.1'].includes(location.hostname) && qs.has('emu');
   let D = null, P = null, fb = null, fbFailed = false, user = null, authKnown = false, profile = null;
   let view = 'form', done = null, failText = '', myApps = null, myErr = '', formStart = Date.now(), busy = false, notice = '';
+  const authGuard = MParcel.makeAuthGuard();
   const $ = s => document.querySelector(s);
   const esc = s => MParcel.esc(s);
   const M = k => MParcel.t(lang, k);
@@ -17,8 +18,9 @@
       title: '문창시장 택배 신청', back: '← 큰 버튼 첫 화면', guestNote: '로그인 없이도 바로 신청할 수 있어요.',
       memberWhy: '회원으로 신청하면 내 신청 내역과 처리 상태를 언제든 볼 수 있어요.',
       login: '로그인', signup: '회원가입', logout: '로그아웃', my: '내 신청 내역', form: '택배 신청',
-      signedAs: '로그인됨', email: '이메일', pw: '비밀번호 (8자 이상)', pwLogin: '비밀번호', pw2: '비밀번호 다시',
-      name: '이름 (선택)', phone: '연락처 (선택)', profileNote: '적어 두면 다음 신청 때 보내는 분 칸이 자동으로 채워져요.',
+      signedAs: '로그인됨', email: '이메일', pw: '비밀번호 (8자 이상, 공백 없이)', pwLogin: '비밀번호', pw2: '비밀번호 다시',
+      nick: '닉네임 (선택)', profileNote: '닉네임만 받아요. 전화번호·주소는 택배 신청할 때만 적고, 회원 정보에는 저장하지 않아요.',
+      pwHint: '8자 이상, 공백 없이, 너무 쉬운 비밀번호(숫자만·같은 글자 반복 등)는 쓸 수 없어요.',
       doLogin: '로그인', doSignup: '가입하기', reset: '비밀번호를 잊었어요', resetSent: '입력하신 이메일이 가입되어 있다면 비밀번호 재설정 메일이 갑니다. 메일함을 확인해 주세요.',
       toSignup: '처음이신가요? 회원가입', toLogin: '이미 계정이 있어요 · 로그인', asGuest: '로그인 없이 신청하기',
       noMy: '아직 신청 내역이 없어요.', myNote: '로그인한 상태에서 신청한 건만 보여요. 비회원으로 신청한 건은 보이지 않아요.',
@@ -37,9 +39,11 @@
       privacyWho: '신청 내용은 관리자와, 회원인 경우 본인만 볼 수 있어요.',
       privacyRefuse: '동의하지 않으실 수 있지만, 동의하지 않으면 택배 신청을 할 수 없어요.',
       errEmail: '이메일 형식을 확인해 주세요.', errPw: '비밀번호는 8자 이상으로 정해 주세요.', errPw2: '두 비밀번호가 달라요.',
+      errPwSpace: '비밀번호에 공백을 넣을 수 없어요.', errNick: '닉네임은 40자 이하로 적어 주세요.',
       errAuth: '이메일 또는 비밀번호가 맞지 않아요.', errInUse: '이미 가입된 이메일이에요. 로그인해 주세요.',
       errMany: '시도가 많았어요. 잠시 뒤 다시 해 주세요.', errNet: '인터넷 연결을 확인해 주세요.', errGeneric: '처리하지 못했어요. 다시 시도해 주세요.',
       errWeak: '더 어려운 비밀번호로 정해 주세요.', tooFast: '조금만 천천히 확인한 뒤 다시 눌러 주세요.',
+      waitLogin: '잠시 뒤에 다시 시도해 주세요.',
       recv: '받는 분', item: '물품', dateW: '희망일', guide: '택배 요금·마감 안내 보기', share: '이 신청 페이지 주소',
       welcome: '가입됐어요. 이제 신청하면 내 신청 내역에 남아요.', loggedIn: '로그인됐어요.'
     },
@@ -47,8 +51,9 @@
       title: 'Munchang Market parcel request', back: '← Big-button home', guestNote: 'You can apply without signing in.',
       memberWhy: 'Sign in to see your past requests and their status.',
       login: 'Sign in', signup: 'Sign up', logout: 'Sign out', my: 'My requests', form: 'New request',
-      signedAs: 'Signed in', email: 'Email', pw: 'Password (8+ characters)', pwLogin: 'Password', pw2: 'Repeat password',
-      name: 'Name (optional)', phone: 'Phone (optional)', profileNote: 'We fill in the sender fields with these next time.',
+      signedAs: 'Signed in', email: 'Email', pw: 'Password (8+ characters, no spaces)', pwLogin: 'Password', pw2: 'Repeat password',
+      nick: 'Nickname (optional)', profileNote: 'We only ask for a nickname. Phone and address are entered on the parcel form and are not stored on the member profile.',
+      pwHint: 'Use 8+ characters, no spaces, and avoid easy passwords (digits only, repeated characters, and similar).',
       doLogin: 'Sign in', doSignup: 'Create account', reset: 'Forgot password', resetSent: 'If this email has an account, a reset email is on its way.',
       toSignup: 'New here? Sign up', toLogin: 'I have an account · Sign in', asGuest: 'Apply without signing in',
       noMy: 'No requests yet.', myNote: 'Only requests sent while signed in are shown.',
@@ -67,9 +72,11 @@
       privacyWho: 'Only the admin, and you if signed in, can see the request.',
       privacyRefuse: 'You may refuse, but then we cannot take the request.',
       errEmail: 'Check the email address.', errPw: 'Use at least 8 characters.', errPw2: 'The passwords do not match.',
+      errPwSpace: 'Password cannot contain spaces.', errNick: 'Nickname must be 40 characters or fewer.',
       errAuth: 'Wrong email or password.', errInUse: 'This email already has an account. Please sign in.',
       errMany: 'Too many tries. Please wait a moment.', errNet: 'Check your internet connection.', errGeneric: 'Something went wrong. Please try again.',
       errWeak: 'Please choose a stronger password.', tooFast: 'Please check the form, then press again.',
+      waitLogin: 'Please wait a moment and try again.',
       recv: 'Recipient', item: 'Item', dateW: 'Date wanted', guide: 'Rates and cut-off', share: 'Link to this page',
       welcome: 'Account created. Your requests will now be listed.', loggedIn: 'Signed in.'
     }
@@ -118,13 +125,14 @@
       + `<option value="over">${esc(MParcel.weightLabel(P, 'over', lang))}</option>`;
     const today = MParcel.todayKey(seoulNow());
     const pf = profile || {};
+    const senderName = pf.nickname || pf.name || '';
     return `<form id="parcelForm" novalidate autocomplete="on">
       <h2 id="apply">${esc(M('apply'))}</h2>
       ${user ? '' : `<p class="s">${esc(u('memberWhy'))}</p>`}
       <p class="boxnote">${esc(M('boxFeeNote'))}</p>
       <fieldset><legend>${esc(M('from'))}</legend>
         <div class="row2">
-          <label class="fld">${esc(M('senderName'))}<input name="senderName" maxlength="80" autocomplete="name" value="${esc(pf.name || '')}"></label>
+          <label class="fld">${esc(M('senderName'))}<input name="senderName" maxlength="80" autocomplete="name" value="${esc(senderName)}"></label>
           <label class="fld">${esc(M('senderPhone'))}<input name="senderPhone" maxlength="20" inputmode="tel" autocomplete="tel" value="${esc(pf.phone || '')}"></label>
         </div>
         <label class="fld">${esc(M('shop'))}<select name="shop"><option value="">${esc(M('shopNone'))}</option>${shops}<option value="__other">${esc(M('shopOther'))}</option></select></label>
@@ -187,8 +195,8 @@
       <label class="fld">${esc(u('email'))}<input id="suEmail" type="email" autocomplete="username" maxlength="120"></label>
       <label class="fld">${esc(u('pw'))}<input id="suPw" type="password" autocomplete="new-password" maxlength="128"></label>
       <label class="fld">${esc(u('pw2'))}<input id="suPw2" type="password" autocomplete="new-password" maxlength="128"></label>
-      <div class="row2"><label class="fld">${esc(u('name'))}<input id="suName" maxlength="80" autocomplete="name"></label>
-      <label class="fld">${esc(u('phone'))}<input id="suPhone" maxlength="20" inputmode="tel" autocomplete="tel"></label></div>
+      <p class="s">${esc(u('pwHint'))}</p>
+      <label class="fld">${esc(u('nick'))}<input id="suNick" maxlength="40" autocomplete="nickname"></label>
       <p class="s">${esc(u('profileNote'))}</p>
       <p id="authErr" class="err" role="alert"></p>
       <button class="primary big" type="submit">${esc(u('doSignup'))}</button>
@@ -230,7 +238,8 @@
     $('#applyRoot').innerHTML = `<p class="backlink"><a href="${guideUrl()}">${esc(u('back'))}</a></p>${acctBar()}${note}${off}${body}`;
     if (view === 'done') document.getElementById('reqText').value = MParcel.requestText(done, P, lang);
     if (view === 'form') { formStart = Date.now(); updateEstimate(); if (failText) showFail(); }
-    $('#disc').innerHTML = `${esc(u('share'))}: <a class="adminlink" href="${esc(pageUrl())}">${esc(pageUrl())}</a>`;
+    const share = MParcel.safeUrl(pageUrl(), ['https:', 'http:']) || pageUrl();
+    $('#disc').innerHTML = `${esc(u('share'))}: <a class="adminlink" href="${esc(share)}">${esc(pageUrl())}</a>`;
   }
   function go(v) {
     view = v;
@@ -338,33 +347,41 @@
     const email = document.getElementById('lgEmail').value.trim();
     const pw = document.getElementById('lgPw').value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = u('errEmail'); return; }
-    try { await fb.au.signInWithEmailAndPassword(fb.auth, email, pw); notice = u('loggedIn'); }
-    catch (e) { err.textContent = authErr(e); }
+    if (authGuard.waitMs() > 0) { err.textContent = u('waitLogin'); return; }
+    try { await fb.au.signInWithEmailAndPassword(fb.auth, email, pw); authGuard.ok(); notice = u('loggedIn'); }
+    catch (e) { authGuard.fail(); err.textContent = authErr(e); }
   }
   async function doSignup() {
     const err = document.getElementById('authErr');
     const email = document.getElementById('suEmail').value.trim();
     const pw = document.getElementById('suPw').value, pw2 = document.getElementById('suPw2').value;
-    const name = document.getElementById('suName').value.trim(), phone = document.getElementById('suPhone').value.trim();
+    const nick = (document.getElementById('suNick') || {}).value ? document.getElementById('suNick').value.trim() : '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = u('errEmail'); return; }
-    if (pw.length < 8) { err.textContent = u('errPw'); return; }
+    const pwIssue = MParcel.passwordIssue(pw);
+    if (pwIssue === 'short') { err.textContent = u('errPw'); return; }
+    if (pwIssue === 'space') { err.textContent = u('errPwSpace'); return; }
+    if (pwIssue) { err.textContent = u('errWeak'); return; }
     if (pw !== pw2) { err.textContent = u('errPw2'); return; }
-    if (phone && !MParcel.phoneOk(phone)) { err.textContent = M('errPhone'); return; }
+    if (nick.length > 40) { err.textContent = u('errNick'); return; }
+    if (authGuard.waitMs() > 0) { err.textContent = u('waitLogin'); return; }
     try {
       const cred = await fb.au.createUserWithEmailAndPassword(fb.auth, email, pw);
-      if (name || phone) {
-        profile = { name, phone };
-        try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'users', cred.user.uid), { name, phone, updatedAt: fb.fs.serverTimestamp() }); } catch (e) { /* 프로필은 선택 사항 */ }
+      authGuard.ok();
+      if (nick) {
+        profile = { nickname: nick, name: nick, phone: '' };
+        try { await fb.fs.setDoc(fb.fs.doc(fb.db, 'users', cred.user.uid), { nickname: nick, name: nick, updatedAt: fb.fs.serverTimestamp() }); } catch (e) { /* 프로필은 선택 사항 */ }
       }
       notice = u('welcome');
       go('form');
-    } catch (e) { err.textContent = authErr(e); }
+    } catch (e) { authGuard.fail(); err.textContent = authErr(e); }
   }
   async function doReset() {
     const err = document.getElementById('authErr'), msg = document.getElementById('authMsg');
     const email = (document.getElementById('lgEmail') || {}).value || '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { err.textContent = u('errEmail'); return; }
+    if (authGuard.waitMs() > 0) { err.textContent = u('waitLogin'); return; }
     try { await fb.au.sendPasswordResetEmail(fb.auth, email.trim()); } catch (e) { /* 가입 여부를 드러내지 않음 */ }
+    authGuard.fail();
     err.textContent = ''; msg.textContent = u('resetSent');
   }
   async function loadMy() {
@@ -382,12 +399,12 @@
     if (!fb || !user) return;
     try {
       const s = await fb.fs.getDoc(fb.fs.doc(fb.db, 'users', user.uid));
-      if (s.exists()) profile = { name: s.data().name || '', phone: s.data().phone || '' };
+      if (s.exists()) profile = { nickname: s.data().nickname || '', name: s.data().name || '', phone: s.data().phone || '' };
     } catch (e) { /* 없음 */ }
     const f = document.getElementById('parcelForm');
     if (f && profile) {
-      if (!f.senderName.value) f.senderName.value = profile.name;
-      if (!f.senderPhone.value) f.senderPhone.value = profile.phone;
+      if (!f.senderName.value) f.senderName.value = profile.nickname || profile.name;
+      if (!f.senderPhone.value && profile.phone) f.senderPhone.value = profile.phone;
     }
   }
 

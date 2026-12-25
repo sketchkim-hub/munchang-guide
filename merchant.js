@@ -6,6 +6,7 @@
   const qs = new URLSearchParams(location.search);
   let fb = null, user = null, me = undefined, store = null, products = [], mode = 'login', tab = 'intro', view = { k: 'home' }, unsubs = [], info = '';
   let invitePrefill = { store: (qs.get('store') || '').trim(), code: (qs.get('code') || qs.get('invite') || '').trim() };
+  const authGuard = M.makeAuthGuard();
   if (invitePrefill.store || invitePrefill.code) mode = 'invite';
   let rec = null, recChunks = [], recTimer = null, recLeft = M.VOICE_SECS, recBlob = null, recUrl = '', voicePreview = null, storePhotos = {};
   const paint = h => { root.innerHTML = h; };
@@ -54,8 +55,9 @@
             + '<label class="fld">이름 *<input id="sName" maxlength="40" autocomplete="name" required></label>'
             + '<label class="fld">휴대폰 번호 *<input id="sPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="010-0000-0000" required></label>'
             + '<label class="fld">이메일 * (로그인할 때 써요)<input id="mEmail" type="email" autocomplete="username" required></label>'
-            + '<label class="fld">비밀번호 * (6자 이상)<input id="mPw" type="password" autocomplete="new-password" minlength="6" required></label>'
-            + '<label class="fld">비밀번호 다시<input id="mPw2" type="password" autocomplete="new-password" minlength="6" required></label>'
+            + '<label class="fld">비밀번호 * (8자 이상, 공백 없이)<input id="mPw" type="password" autocomplete="new-password" minlength="8" required></label>'
+            + '<label class="fld">비밀번호 다시<input id="mPw2" type="password" autocomplete="new-password" minlength="8" required></label>'
+            + '<p class="s">8자 이상, 공백 없이, 너무 쉬운 비밀번호는 쓸 수 없어요. 예전에 6자로 가입한 계정은 그대로 로그인할 수 있어요.</p>'
             + '<div class="privacy"><b>개인정보 안내</b><ul><li>모으는 것: 이름, 휴대폰 번호, 이메일</li><li>쓰는 곳: 상인 본인 확인과 가게 관리에만 써요.</li><li>볼 수 있는 사람: 본인과 관리자만</li></ul></div>'
             + '<label class="check big"><input type="checkbox" id="sAgree" required> 위 내용에 동의해요</label>'
             + '<p class="err" id="mErr" role="alert"></p><button class="primary big" type="submit">초대코드로 가입하기</button></form>'
@@ -64,8 +66,9 @@
             + '<label class="fld">가게 이름 *<input id="sStore" maxlength="60" required></label>'
             + '<label class="fld">휴대폰 번호 *<input id="sPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="010-0000-0000" required></label>'
             + '<label class="fld">이메일 * (로그인할 때 써요)<input id="mEmail" type="email" autocomplete="username" required></label>'
-            + '<label class="fld">비밀번호 * (6자 이상)<input id="mPw" type="password" autocomplete="new-password" minlength="6" required></label>'
-            + '<label class="fld">비밀번호 다시<input id="mPw2" type="password" autocomplete="new-password" minlength="6" required></label>'
+            + '<label class="fld">비밀번호 * (8자 이상, 공백 없이)<input id="mPw" type="password" autocomplete="new-password" minlength="8" required></label>'
+            + '<label class="fld">비밀번호 다시<input id="mPw2" type="password" autocomplete="new-password" minlength="8" required></label>'
+            + '<p class="s">8자 이상, 공백 없이, 너무 쉬운 비밀번호는 쓸 수 없어요. 예전에 6자로 가입한 계정은 그대로 로그인할 수 있어요.</p>'
             + '<div class="privacy"><b>개인정보 안내</b><ul><li>모으는 것: 이름, 가게 이름, 휴대폰 번호, 이메일</li><li>쓰는 곳: 상인 본인 확인과 승인 연락에만 써요. 손님 화면에는 보이지 않아요.</li><li>볼 수 있는 사람: 본인과 관리자만</li></ul></div>'
             + '<label class="check big"><input type="checkbox" id="sAgree" required> 위 내용에 동의해요</label>'
             + '<p class="err" id="mErr" role="alert"></p><button class="primary big" type="submit">가입 신청</button></form>');
@@ -273,13 +276,15 @@
     if (!fb) return;
     if (f.id === 'mLogin') {
       e.preventDefault(); setErr('');
-      try { await fb.au.signInWithEmailAndPassword(fb.auth, document.getElementById('mEmail').value.trim(), document.getElementById('mPw').value); info = ''; }
-      catch (err) { setErr(M.errText(err)); }
+      if (authGuard.waitMs() > 0) return setErr('잠시 뒤에 다시 시도해 주세요.');
+      try { await fb.au.signInWithEmailAndPassword(fb.auth, document.getElementById('mEmail').value.trim(), document.getElementById('mPw').value); authGuard.ok(); info = ''; }
+      catch (err) { authGuard.fail(); setErr(M.errText(err)); }
     } else if (f.id === 'mSignup') {
       e.preventDefault(); setErr('');
       const r = readInfo();
       const pw = document.getElementById('mPw').value, pw2 = document.getElementById('mPw2').value;
-      if (pw.length < 6) r.errs.push('비밀번호는 6자 이상이에요.');
+      const pwMsg = M.passwordIssueText(pw);
+      if (pwMsg) r.errs.push(pwMsg);
       if (pw !== pw2) r.errs.push('두 비밀번호가 달라요.');
       if (!document.getElementById('sAgree').checked) r.errs.push('개인정보 안내에 동의해 주세요.');
       if (r.errs.length) return setErr(r.errs.join(' '));
@@ -298,7 +303,8 @@
       const errs = [];
       if (!name) errs.push('이름을 적어 주세요.');
       if (!/^[0-9+() -]{8,20}$/.test(phone)) errs.push('휴대폰 번호를 숫자와 - 로 적어 주세요.');
-      if (pw.length < 6) errs.push('비밀번호는 6자 이상이에요.');
+      const pwMsg = M.passwordIssueText(pw);
+      if (pwMsg) errs.push(pwMsg);
       if (pw !== pw2) errs.push('두 비밀번호가 달라요.');
       if (!document.getElementById('sAgree').checked) errs.push('개인정보 안내에 동의해 주세요.');
       if (errs.length) return setErr(errs.join(' '));
@@ -371,8 +377,9 @@
     if (t.closest('[data-reset]')) {
       const em = (document.getElementById('mEmail') || {}).value || '';
       if (!em.trim()) return setErr('이메일을 먼저 적어 주세요.');
-      try { await fb.au.sendPasswordResetEmail(fb.auth, em.trim()); info = '비밀번호를 다시 정하는 메일을 보냈어요. 메일함을 확인해 주세요.'; render(); }
-      catch (err) { setErr(M.errText(err)); }
+      try { await fb.au.sendPasswordResetEmail(fb.auth, em.trim()); } catch (err) { /* 가입 여부를 드러내지 않음 */ }
+      info = '입력하신 이메일이 가입되어 있다면 비밀번호 재설정 메일이 갑니다. 메일함을 확인해 주세요.';
+      render();
       return;
     }
     if (t.closest('[data-home]') || t.closest('[data-pform-cancel]')) { view = { k: 'home' }; tab = 'menu'; info = ''; render(); afterPaint(); return; }

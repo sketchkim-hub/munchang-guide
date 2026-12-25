@@ -102,6 +102,8 @@ test('관리자도 다른 settings 문서는 거부', () => assertFails(setDoc(d
 // --- 회원 프로필 ---
 test('본인 프로필 읽기 허용', () => assertSucceeds(getDoc(doc(as('alice'), 'users', 'alice'))));
 test('본인 프로필 쓰기 허용', () => assertSucceeds(setDoc(doc(as('bob'), 'users', 'bob'), { name: '밥', phone: '010-2222-3333', updatedAt: serverTimestamp() })));
+test('닉네임만 있는 최소 프로필 쓰기 허용', () => assertSucceeds(setDoc(doc(as('bob'), 'users', 'bob'), { nickname: '밥', name: '밥', updatedAt: serverTimestamp() })));
+test('기존 이름·전화 프로필 읽기 허용(하위 호환)', () => assertSucceeds(getDoc(doc(as('alice'), 'users', 'alice'))));
 test('프로필 이상한 필드 거부', () => assertFails(setDoc(doc(as('bob'), 'users', 'bob'), { name: '밥', role: 'admin', updatedAt: serverTimestamp() })));
 test('남의 프로필 읽기 거부', () => assertFails(getDoc(doc(as('mallory'), 'users', 'alice'))));
 test('남의 프로필 쓰기 거부', () => assertFails(setDoc(doc(as('mallory'), 'users', 'alice'), { name: 'x', updatedAt: serverTimestamp() })));

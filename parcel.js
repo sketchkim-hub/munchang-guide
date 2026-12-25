@@ -99,7 +99,37 @@
     return (STR[L] && STR[L][key]) || STR.ko[key] || key;
   }
   function esc(s) {
-    return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function safeUrl(u, extra) {
+    const raw = String(u || '').trim();
+    if (!raw) return '';
+    const allow = extra || ['https:', 'http:', 'tel:', 'mailto:'];
+    try {
+      const parsed = new URL(raw, typeof location !== 'undefined' ? location.href : 'https://local.invalid/');
+      return allow.indexOf(parsed.protocol) >= 0 ? parsed.href : '';
+    } catch (e) { return ''; }
+  }
+  function passwordIssue(pw) {
+    const s = String(pw || '');
+    if (s.length < 8) return 'short';
+    if (/\s/.test(s)) return 'space';
+    if (/^(.)\1+$/.test(s)) return 'weak';
+    const low = s.toLowerCase();
+    if (['password', 'password1', '12345678', '123456789', 'qwertyui', 'qwerty123', 'abcdefgh', '11111111', '00000000'].indexOf(low) >= 0) return 'weak';
+    if (/^[0-9]+$/.test(s)) return 'weak';
+    return '';
+  }
+  function makeAuthGuard() {
+    let fails = 0, until = 0;
+    return {
+      waitMs() { return Math.max(0, until - Date.now()); },
+      fail() {
+        fails += 1;
+        until = Date.now() + Math.min(30000, 1000 * Math.pow(2, Math.min(fails - 1, 5)));
+      },
+      ok() { fails = 0; until = 0; }
+    };
   }
   function Lof(lang) { return lang === 'en' ? 'en' : 'ko'; }
   function toMin(s) {
@@ -230,7 +260,7 @@
         const u = over.kakao_url.trim().slice(0, 300);
         p.kakao_url = (u === '' || u.startsWith('https://')) ? u : p.kakao_url;
       }
-      if (Array.isArray(over.shops)) p.shops = over.shops.map(s => String(s).trim()).filter(Boolean).slice(0, 200);
+      if (Array.isArray(over.shops)) p.shops = over.shops.map(s => String(s).trim()).filter(Boolean).slice(0, 20);
       if (typeof over.updatedAt === 'string') p.updatedAt = over.updatedAt.slice(0, 40);
     }
     return fillConfirmed(p);
@@ -438,8 +468,9 @@
     } else missing.push(en ? 'Parcel desk phone' : '택배 전용 연락처');
     h += '</p>';
     if (missing.length) h += '<p class="pending">' + esc(t(lang, 'missing')) + ': ' + esc(missing.join(', ')) + '</p>';
-    if ((S.kakao_url || '').startsWith('https://')) {
-      h += '<p><a href="' + esc(S.kakao_url) + '" target="_blank" rel="noopener">' + (en ? 'Open chat link' : '상담 링크 열기') + '</a></p>';
+    const kakao = safeUrl(S.kakao_url, ['https:']);
+    if (kakao) {
+      h += '<p><a href="' + esc(kakao) + '" target="_blank" rel="noopener noreferrer">' + (en ? 'Open chat link' : '상담 링크 열기') + '</a></p>';
     }
     if (S.updatedAt) h += '<p class="s">' + (en ? 'Guide updated: ' : '안내 수정: ') + esc(seoulStamp(S.updatedAt)) + '</p>';
     h += '</div>';
@@ -499,7 +530,7 @@
   }
 
   root.MParcel = {
-    PH, KEYS, APP_FIELDS, STATUS, DEFAULT_RATES, t, esc, toMin, clock, won, blank, merge, fillConfirmed, inheritedSameDay, loc,
+    PH, KEYS, APP_FIELDS, STATUS, DEFAULT_RATES, t, esc, safeUrl, passwordIssue, makeAuthGuard, toMin, clock, won, blank, merge, fillConfirmed, inheritedSameDay, loc,
     weightLabel, estimate, nextDepartureLine, cutoffWarning, todayKey, phoneOk, validate, seoulStamp, newId,
     serviceLabel, statusLabel, createdText, createdKey, requestText, pickApp, guideHTML, rateTableHTML, toCSV, toXLS, loadJSON, saveJSON,
     allowSubmit, firebaseReady

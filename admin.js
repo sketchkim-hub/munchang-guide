@@ -90,6 +90,7 @@ const A = {
   }
 };
 const t = k => (A[lang] || A.ko)[k];
+const adminGuard = MParcel.makeAuthGuard();
 const esc = s => MParcel.esc(s);
 function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
 function area(id, label, value) {
@@ -354,8 +355,11 @@ async function doLogin() {
   const err = document.getElementById('gateErr');
   try {
     denied = false;
+    if (adminGuard.waitMs() > 0) { if (err) err.textContent = lang === 'en' ? 'Please wait a moment and try again.' : '잠시 뒤에 다시 시도해 주세요.'; return; }
     await fb.au.signInWithEmailAndPassword(fb.auth, val('email').trim(), val('pw1'));
+    adminGuard.ok();
   } catch (e) {
+    adminGuard.fail();
     if (err) err.textContent = /too-many/.test((e && e.code) || '') ? (lang === 'en' ? 'Too many tries. Wait a moment.' : '시도가 많았습니다. 잠시 뒤 다시 해 주세요.') : t('badLogin');
   }
 }
