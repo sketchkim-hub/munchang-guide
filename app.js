@@ -143,23 +143,104 @@ function show(id) {
   const it = item(id); if (!it) return;
   const lines = lang == 'ko' || lang == 'en' ? T(it.answer) : it.answer.ko;
   const pre = (lang == 'zh' || lang == 'ja') ? fmtLine(T(D.greeting)) : '';
-  const b = it.buttons.map(x => btn(x, x == 'map' ? L().map : x == 'timeline' ? L().timeline : T(item(x).label))).join('') + btn('home', L().home) + btn('report', L().report);
+  const b = it.buttons.map(x => btn(x, x == 'map' ? L().map : x == 'timeline' ? L().timeline : x == 'stores' ? SL().quick : T(item(x).label))).join('') + btn('home', L().home) + btn('report', L().report);
   add(pre + lines.map(fmtLine).join('') + `<div class="btns">${b}</div>`);
 }
 function greet() { add(fmtLine(T(D.greeting))); }
-function answer(q) {
+function compactKo(s) { return String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]+/g, ''); }
+const KO_END = /(으로부터|에서부터|에게서|한테서|이라고요|이라고|라고요|으로요|인가요|일까요|할까요|있나요|있어요|없어요|해주세요|해줘요|알려줘|알려주세요|뭐예요|뭐에요|뭐야|뭐지|뭐죠|나요|까요|해요|이야|예요|에요|인가|부터|까지|에서|에게|한테|으로|처럼|보다|하고|이랑|랑|의|을|를|이|가|은|는|도|만|요|에|로|와|과|게|거|걸)$/;
+const QUERY_STOP = new Set(['문창','시장','문창시장','전통시장','여기','거기','저기','좀','요','은','는','이','가','을','를','에','에서','도','의','로','으로','랑','하고','만','뭐','뭐야','뭐가','뭐지','어디','어디야','있어','있어요','있나요','알려','알려줘','추천','해줘','해주세요','파는','팔아','판매','곳','데','거','게','것','수','좀요','please','the','a','an','is','are','where','what']);
+function splitTokens(s) {
+  return String(s || '').toLowerCase().split(/[^0-9a-z가-힣]+/).filter(Boolean).map(w => {
+    let x = w;
+    for (let i = 0; i < 3; i++) {
+      const n = x.replace(KO_END, '');
+      if (n === x || n.length < 2) break;
+      x = n;
+    }
+    return x;
+  }).filter(Boolean);
+}
+function phraseHit(qc, toks, phrase) {
+  const pc = compactKo(phrase);
+  if (!pc) return 0;
+  if (qc.includes(pc)) return pc.length;
+  const pt = splitTokens(phrase).filter(t => t.length >= 2 && !QUERY_STOP.has(t));
+  if (pt.length && pt.every(t => toks.includes(t) || qc.includes(compactKo(t)))) return Math.max(2, pc.length - 1);
+  return 0;
+}
+const INTENT_SYN = {
+  famous: { hi: ['유명한게','유명한거','유명한것','뭐가유명','뭐가유명한','대표먹거리','대표메뉴','명물','하이라이트','뭐이유명'], mid: ['유명','대표','특징','인기'] },
+  food: { hi: ['먹거리','맛집추천','맛집','뭐먹지','뭐먹을','뭐사먹','간식','먹을거','먹을것','배고파','대표먹거리','식사메뉴'], mid: ['먹','맛','음식','식사','분식','추천'] },
+  shopping: { hi: ['장보기','장 보기','시장보기','반찬가게','선물용','뭐사갈까'], mid: ['반찬','김치','두부','족발','청과','채소','수산','정육','선물','장보'] },
+  ballpark: { hi: ['야구장갈때','야구장가는데','야구장가기','경기전에','경기끝나고','뭐사갈까','야구장먹거리'], mid: ['야구장','야구','볼파크','이글스','경기','포장'] },
+  parking: { hi: ['주차어디','주차장어디','주차자리','차댈곳','공영주차'], mid: ['주차','주차장','파킹'] },
+  facilities: { hi: ['화장실어디','화장실위치'], mid: ['화장실','편의시설','보관함'] },
+  atm: { hi: ['atm어디','에이티엠','현금어디','은행어디','출금어디'], mid: ['atm','은행','현금','금융','신협','새마을금고','출금'] },
+  nearby: { hi: ['주변볼거리','가볼만한','근처관광'], mid: ['주변','볼거리','관광','보문산','오월드','대전천'] },
+  story: { hi: ['언제생겼','언제 생겼','어떻게생겼','시장역사','몇년도에'], mid: ['역사','유래','이야기','생겼','개설','연표'] },
+  parcel: { hi: ['택배안내','택배어디','택배접수','택배보내'], mid: ['택배','배달','배송','부치'] },
+  parcel_apply: { hi: ['택배신청','택배 신청','택배보내기','택배접수하기'], mid: [] },
+  baram: { hi: ['바람떡','공장떡'], mid: ['바람 떡'] },
+  tteok: { hi: ['떡도매','떡집골목'], mid: ['떡집','방앗간','도매'] },
+  games: { hi: ['게임할래','시장게임'], mid: ['게임'] },
+  contact: { hi: ['상인회전화','전화번호'], mid: ['문의','전화','연락','상인회'] },
+  archive: { hi: ['디지털역사관','역사관'], mid: ['아카이브','구술'] },
+  foreign: { hi: ['외국인안내','english guide'], mid: ['외국','영어','english','foreign'] }
+};
+const PRODUCT_CUES = /커피|아메리카노|라떼|옛날커피|쌍화|수제차|군고구마|고구마|커피콩빵|콩빵|바람떡|닭강정|꽈배기|냉면|만두|찐빵|반찬|김치|메뉴|점포|가게|상점|상품|파는|팔아|판매|얼마|가격|살\s*수|사려|사고\s*싶|구매|coffee|latte|americano|shop|store|price|buy/;
+const PLACE_INTENTS = new Set(['parking', 'facilities', 'atm', 'parcel', 'parcel_apply', 'story', 'archive', 'foreign', 'contact', 'games', 'nearby']);
+function scoreItem(q, it) {
+  const qc = compactKo(q), toks = splitTokens(q);
+  let sc = 0;
+  (it.keywords || []).forEach(k => {
+    const hit = phraseHit(qc, toks, k);
+    if (!hit) return;
+    if (hit <= 1 && compactKo(k) !== 'atm') return;
+    sc += hit >= 4 ? 14 + hit : hit >= 2 ? 8 + hit : 4;
+  });
+  const syn = INTENT_SYN[it.id];
+  if (syn) {
+    (syn.hi || []).forEach(p => { const hit = phraseHit(qc, toks, p); if (hit) sc += 22 + hit; });
+    (syn.mid || []).forEach(p => { const hit = phraseHit(qc, toks, p); if (hit) sc += 10 + hit; });
+  }
+  if (it.id === 'famous' && /유명|대표|명물/.test(qc)) sc += 18;
+  if (it.id === 'ballpark' && /야구|볼파크|이글스/.test(qc) && /먹|사먹|사갈|간식|뭐|포장|커피|음료/.test(qc)) sc += 28;
+  if (it.id === 'food' && /야구|볼파크/.test(qc)) sc -= 8;
+  if (it.id === 'parking' && /수제|커피|옛날커피/.test(qc) && !/주차/.test(qc)) sc = 0;
+  if (it.id === 'story' && /어떻게/.test(qc) && !/생겼|역사|유래|이야기/.test(qc)) sc = Math.min(sc, 4);
+  return sc;
+}
+function rankIntents(q) {
+  return D.items.map(it => ({ it, sc: scoreItem(q, it) })).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc);
+}
+function fallbackButtons() {
+  const famous = item('famous'), park = item('parking'), near = item('nearby'), parcel = item('parcel');
+  return btn('famous', lang == 'en' ? 'Famous foods' : '대표 먹거리·유명한 것')
+    + btn('parking', park ? T(park.label) : (lang == 'en' ? 'Parking' : '주차장 안내'))
+    + btn('stores', SL().quick)
+    + btn('nearby', near ? T(near.label) : (lang == 'en' ? 'Nearby' : '주변 볼거리'))
+    + btn('parcel', lang == 'en' ? 'Parcel guide' : '택배 안내');
+}
+function showFallback() {
+  add(fmtLine(T(D.fallback)) + '<div class="btns">' + fallbackButtons() + btn('contact', T(item('contact').label)) + '</div>');
+}
+function wantsCatalog(q, best) {
+  const s = String(q || '').toLowerCase();
+  if (PRODUCT_CUES.test(s)) return true;
+  if (best && PLACE_INTENTS.has(best.it.id) && best.sc >= 16) return false;
+  const toks = splitTokens(q).filter(t => t.length >= 2 && !QUERY_STOP.has(t));
+  return toks.length > 0 && (!best || best.sc < 16);
+}
+async function answer(q) {
   add(esc(q), 'me');
   const s = q.toLowerCase();
-  let best = null, sc = 0;
-  for (const it of D.items) {
-    const n = it.keywords.filter(k => s.includes(k.toLowerCase())).reduce((a, k) => a + k.length, 0);
-    if (n > sc) { sc = n; best = it; }
-  }
   if (/연표|timeline/.test(s)) return show('timeline');
-  if (/점포|가게|상점|상품|파는|팔아|판매|얼마|가격|살 수|사려|사고 싶|구매|있어요\?|있나요|shop|store|price|buy/.test(s) || !best) {
-    return catalogAnswer(q, best, sc);
-  }
-  best ? show(best.id) : add(fmtLine(T(D.fallback)) + `<div class="btns">${btn('contact', T(item('contact').label))}</div>`);
+  if (/택배\s*신청|택배\s*보내기|parcel request|send a parcel/.test(s)) return show('parcel_apply');
+  const ranked = rankIntents(q);
+  const best = ranked[0] || null;
+  if (wantsCatalog(q, best) || !best || best.sc < 12) return catalogAnswer(q, best && best.it, best ? best.sc : 0);
+  return show(best.it.id);
 }
 
 // ---------- 점포·상품 (Firestore stores 컬렉션, 공개+동의한 점포만 읽힘) ----------
@@ -273,17 +354,37 @@ async function fillStoreMedia(el) {
 }
 // 질문 글자를 낱말로 나누고 흔한 조사·어미를 떼어 낸다
 function words(s) {
-  return String(s).toLowerCase().split(/[^0-9a-z가-힣]+/).map(w => w.length <= 2 ? w : w.replace(/(이에요|예요|인가요|있어요|있나요|나요|해요|은|는|이|가|을|를|에|에서|도|요|의|로|으로|랑|하고|만)$/, '')).filter(w => w.length >= 2);
+  return splitTokens(s).filter(w => w.length >= 2 && !QUERY_STOP.has(w));
+}
+const CAT_SYN = {
+  coffee: ['커피', '아메리카노', '라떼', '옛날커피', '카페', 'coffee', 'latte', 'americano'],
+  tea: ['쌍화', '쌍화차', '수제차', '생강차', '대추차', '유자차'],
+  sweetpotato: ['군고구마', '고구마'],
+  bakery: ['커피콩빵', '콩빵', '바게트', '쿠키']
+};
+function catNeedles(q) {
+  const qc = compactKo(q), ws = words(q), extra = [];
+  if (/커피|coffee/.test(qc) && !/옛날커피|아메리카노|라떼|디카페인/.test(qc)) extra.push(...CAT_SYN.coffee);
+  if (/수제차/.test(qc) && !/쌍화|생강|대추|자몽|레몬/.test(qc)) extra.push(...CAT_SYN.tea);
+  if (/군고구마/.test(qc)) extra.push('군고구마');
+  else if (/고구마/.test(qc)) extra.push(...CAT_SYN.sweetpotato);
+  if (/커피콩빵|콩빵/.test(qc)) extra.push(...CAT_SYN.bakery);
+  return [...new Set([...ws, ...extra.map(compactKo).filter(x => x.length >= 2)])];
 }
 function matchCatalog(q, cat) {
-  const s = q.toLowerCase(), ws = words(q);
+  const s = compactKo(q), ws = catNeedles(q);
   const hits = cat.products.map(p => {
     let sc = 0, qa = null, qaSc = 0;
-    const name = String(p.name || '').toLowerCase(), type = String(p.type || '').toLowerCase(), store = String(p.storeName || '').toLowerCase();
-    if (name && s.includes(name)) sc += 10 + name.length;
-    else ws.forEach(w => { if (name.includes(w)) sc += 4; });
-    if (type && (s.includes(type) || ws.some(w => type.includes(w)))) sc += 3;
-    if (store && s.includes(store)) sc += 5;
+    const name = compactKo(p.name), type = compactKo(p.type), store = compactKo(p.storeName), desc = compactKo(p.description);
+    if (name && s.includes(name)) sc += 20 + name.length;
+    else if (name && s.length >= 2 && name.includes(s)) sc += 16 + s.length;
+    else ws.forEach(w => { if (w.length >= 2 && name.includes(w)) sc += 8 + Math.min(w.length, 6); });
+    if (type && (s.includes(type) || ws.some(w => type.includes(w) || w.includes(type)))) sc += 4;
+    if (store && (s.includes(store) || store.includes(s) && s.length >= 2)) sc += 8;
+    else ws.forEach(w => { if (w.length >= 2 && store.includes(w)) sc += 4; });
+    if (desc) ws.forEach(w => { if (w.length >= 3 && desc.includes(w)) sc += 2; });
+    if ((s === '커피' || s === 'coffee') && !/디카페인/.test(s) && /디카페인/.test(name + type)) sc -= 10;
+    if ((s === '커피' || s === 'coffee') && /아메리카노|옛날커피|카페라떼/.test(name)) sc += 8;
     (p.consumerQA || []).forEach(x => {
       const qw = words(x.q);
       const n = ws.filter(w => qw.some(v => v.includes(w) || w.includes(v))).length;
@@ -291,27 +392,55 @@ function matchCatalog(q, cat) {
     });
     if (qaSc >= 1 && sc > 0) sc += qaSc * 3; else if (qaSc >= 2) sc += qaSc * 2; else qa = sc > 0 && qaSc ? qa : null;
     return { p, sc, qa: qaSc >= 1 ? qa : null };
-  }).filter(h => h.sc >= 4).sort((a, b) => b.sc - a.sc);
-  const storeHit = cat.stores.find(st => st.name && s.includes(String(st.name).toLowerCase()));
-  return { hits, storeHit };
+  }).filter(h => h.sc >= 5).sort((a, b) => b.sc - a.sc);
+  const storeHits = cat.stores.map(st => {
+    const name = compactKo(st.name), catg = compactKo(st.category), tag = compactKo(st.tagline), desc = compactKo(st.description);
+    let sc = 0;
+    if (name && (s.includes(name) || (s.length >= 2 && name.includes(s)))) sc += 16 + name.length;
+    else ws.forEach(w => { if (w.length >= 2 && name.includes(w)) sc += 8; });
+    if (catg && ws.some(w => catg.includes(w))) sc += 5;
+    if (tag) ws.forEach(w => { if (w.length >= 2 && tag.includes(w)) sc += 3; });
+    if (desc) ws.forEach(w => { if (w.length >= 3 && desc.includes(w)) sc += 2; });
+    return { st, sc };
+  }).filter(x => x.sc >= 8).sort((a, b) => b.sc - a.sc);
+  const storeHit = storeHits[0] ? storeHits[0].st : cat.stores.find(st => st.name && compactKo(q).includes(compactKo(st.name)));
+  return { hits, storeHit, storeHits };
+}
+function catalogLead(q, m) {
+  const names = [...new Set((m.hits.slice(0, 5).map(h => h.p.storeName)).concat(m.storeHit ? [m.storeHit.name] : []))];
+  if (lang == 'en') return '<p>Published shops matching “' + esc(q) + '”' + (names.length ? ': ' + names.map(esc).join(', ') : '') + '</p>';
+  const last = [...String(q)].reverse().find(ch => /[가-힣]/.test(ch)) || '';
+  const josa = last && ((last.charCodeAt(0) - 0xac00) % 28) ? '과' : '와';
+  return '<p>「' + esc(q) + '」' + josa + ' 맞는 공개 점포·메뉴예요' + (names.length ? ' · ' + names.map(esc).join(', ') : '') + '</p>';
 }
 async function catalogAnswer(q, best, sc) {
   let cat = null;
+  const needWait = wantsCatalog(q, best ? { it: best, sc } : null);
+  const wait = needWait ? add('<p class="s">' + esc(SL().loading) + '</p>') : null;
   try { cat = await loadCatalog(); } catch (e) { cat = null; }
-  const m = cat && cat.stores.length ? matchCatalog(q, cat) : { hits: [], storeHit: null };
+  if (wait) wait.remove();
+  const m = cat && cat.stores.length ? matchCatalog(q, cat) : { hits: [], storeHit: null, storeHits: [] };
   const top = m.hits[0];
-  // 기존 안내(주차 등)가 더 잘 맞으면 그대로 기존 안내를 보여 준다
-  if (best && (!top || top.sc < 10) && (!top || sc >= top.sc)) return show(best.id);
+  const catalogStrong = !!(top && top.sc >= 8) || !!(m.storeHit && compactKo(q).includes(compactKo(m.storeHit.name)));
+  // 주차·ATM·택배처럼 장소 안내가 더 분명하면 기존 안내를 보여 준다
+  if (best && PLACE_INTENTS.has(best.id) && sc >= 16 && !catalogStrong) return show(best.id);
+  if (best && (!top || top.sc < 10) && (!top || sc >= top.sc + 6) && !PRODUCT_CUES.test(String(q).toLowerCase())) return show(best.id);
+  if (m.storeHit && compactKo(q) === compactKo(m.storeHit.name)) return showStore(m.storeHit.id);
   if (top) {
-    const list = m.hits.slice(0, 3);
-    const d = add(list.map(h => productHTML(h.p, h.qa)).join('') + '<p class="s">' + esc(SL().note) + '</p><div class="btns">' + btn('store:' + top.p.storeId, top.p.storeName + ' · ' + SL().more) + btn('stores', SL().all) + btn('home', L().home) + '</div>');
+    const list = m.hits.slice(0, 5);
+    const storeIds = [...new Set(list.map(h => h.p.storeId))];
+    const storeBtns = storeIds.slice(0, 3).map(id => {
+      const st = cat.stores.find(x => x.id == id);
+      return st ? btn('store:' + st.id, st.name + ' · ' + (lang == 'en' ? 'Shop details' : '점포 상세 보기')) : '';
+    }).join('');
+    const d = add(catalogLead(q, m) + list.map(h => productHTML(h.p, h.qa)).join('') + '<p class="s">' + esc(SL().note) + '</p><div class="btns">' + storeBtns + btn('stores', SL().all) + btn('home', L().home) + '</div>');
     return fillPhotos(d);
   }
   if (m.storeHit) return showStore(m.storeHit.id);
-  if (best) return show(best.id);
+  if (best && sc >= 12) return show(best.id);
   if (cat && cat.stores.length && /점포|가게|상점|상품|shop|store/.test(q.toLowerCase())) return showStores();
-  const extra = cat && cat.stores.length ? btn('stores', SL().all) : '';
-  add(fmtLine(T(D.fallback)) + '<div class="btns">' + extra + btn('contact', T(item('contact').label)) + '</div>');
+  if (best && sc >= 8) return show(best.id);
+  showFallback();
 }
 function renderQuick() {
   const q = D.items.filter(i => i.quick).map(i => `<button type="button" data-go="${i.id}">${i.icon}<br>${esc(T(i.label))}</button>`);
