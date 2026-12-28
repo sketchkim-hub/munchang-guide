@@ -111,3 +111,89 @@ test('비회원 프로필 읽기 거부', () => assertFails(getDoc(doc(guest(), 
 test('관리자 프로필 읽기 허용', () => assertSucceeds(getDoc(doc(as(ADMIN), 'users', 'alice'))));
 test('회원 프로필 목록 거부', () => assertFails(getDocs(collection(as('alice'), 'users'))));
 test('그 밖의 컬렉션 거부', () => assertFails(setDoc(doc(as('alice'), 'misc', 'x'), { a: 1 })));
+
+// --- 챗봇 미답변 질문(chatFeedback) ---
+function chatFb(extra = {}) {
+  return { question: '오늘 로또 번호 알려줘', note: '', lang: 'ko', status: 'new', source: 'chatbot_fallback', createdAt: serverTimestamp(), ...extra };
+}
+test('chatFeedback 비회원 정상 생성 허용', () => assertSucceeds(setDoc(doc(guest(), 'chatFeedback', 'fbOk1'), chatFb())));
+test('chatFeedback 회원 정상 생성 허용', () => assertSucceeds(setDoc(doc(as('alice'), 'chatFeedback', 'fbOk2'), chatFb({ lang: 'en', note: '메뉴에 넣어 주세요' }))));
+test('chatFeedback 임의 필드 거부', () => assertFails(setDoc(doc(guest(), 'chatFeedback', 'fbBad1'), chatFb({ email: 'a@b.c' }))));
+test('chatFeedback 질문 1자 거부', () => assertFails(setDoc(doc(guest(), 'chatFeedback', 'fbBad2'), chatFb({ question: 'x' }))));
+test('chatFeedback 질문 301자 거부', () => assertFails(setDoc(doc(guest(), 'chatFeedback', 'fbBad3'), chatFb({ question: 'x'.repeat(301) }))));
+test('chatFeedback 메모 301자 거부', () => assertFails(setDoc(doc(guest(), 'chatFeedback', 'fbBad4'), chatFb({ note: 'n'.repeat(301) }))));
+test('chatFeedback 위조 status 거부', () => assertFails(setDoc(doc(guest(), 'chatFeedback', 'fbBad5'), chatFb({ status: 'reviewed' }))));
+test('chatFeedback 잘못된 source 거부', () => assertFails(setDoc(doc(guest(), 'chatFeedback', 'fbBad6'), chatFb({ source: 'web' }))));
+test('chatFeedback 잘못된 lang 거부', () => assertFails(setDoc(doc(guest(), 'chatFeedback', 'fbBad7'), chatFb({ lang: 'zh' }))));
+test('chatFeedback createdAt 클라이언트 시각 거부', () => assertFails(setDoc(doc(guest(), 'chatFeedback', 'fbBad8'), chatFb({ createdAt: Timestamp.fromDate(new Date('2020-01-01')) }))));
+test('chatFeedback 질문 숫자 타입 거부', () => assertFails(setDoc(doc(guest(), 'chatFeedback', 'fbBad9'), chatFb({ question: 12 }))));
+test('chatFeedback 비회원 읽기 거부', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbSeed'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertFails(getDoc(doc(guest(), 'chatFeedback', 'fbSeed')));
+});
+test('chatFeedback 비회원 목록 거부', () => assertFails(getDocs(collection(guest(), 'chatFeedback'))));
+test('chatFeedback 일반 회원 읽기 거부', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbSeed2'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertFails(getDoc(doc(as('alice'), 'chatFeedback', 'fbSeed2')));
+});
+test('chatFeedback 일반 회원 목록 거부', () => assertFails(getDocs(collection(as('alice'), 'chatFeedback'))));
+test('chatFeedback 일반 회원 수정 거부', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbSeed3'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertFails(updateDoc(doc(as('mallory'), 'chatFeedback', 'fbSeed3'), { status: 'reviewed' }));
+});
+test('chatFeedback 일반 회원 삭제 거부', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbSeed4'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertFails(deleteDoc(doc(as('alice'), 'chatFeedback', 'fbSeed4')));
+});
+test('chatFeedback 비회원 삭제 거부', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbSeed5'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertFails(deleteDoc(doc(guest(), 'chatFeedback', 'fbSeed5')));
+});
+test('chatFeedback 관리자 읽기·목록 허용', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbAdm1'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertSucceeds(getDoc(doc(as(ADMIN), 'chatFeedback', 'fbAdm1')));
+  await assertSucceeds(getDocs(collection(as(ADMIN), 'chatFeedback')));
+});
+test('chatFeedback 관리자 상태·메모 수정 허용', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbAdm2'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertSucceeds(updateDoc(doc(as(ADMIN), 'chatFeedback', 'fbAdm2'), { status: 'reviewed' }));
+  await assertSucceeds(updateDoc(doc(as(ADMIN), 'chatFeedback', 'fbAdm2'), { status: 'added', adminNote: '안내에 반영함' }));
+});
+test('chatFeedback 관리자 질문 원문 수정 거부', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbAdm3'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertFails(updateDoc(doc(as(ADMIN), 'chatFeedback', 'fbAdm3'), { question: '바꿔치기 질문' }));
+});
+test('chatFeedback 관리자 이상한 상태값 거부', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbAdm4'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertFails(updateDoc(doc(as(ADMIN), 'chatFeedback', 'fbAdm4'), { status: 'hacked' }));
+});
+test('chatFeedback 관리자 메모 501자 거부', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbAdm5'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertFails(updateDoc(doc(as(ADMIN), 'chatFeedback', 'fbAdm5'), { adminNote: 'x'.repeat(501) }));
+});
+test('chatFeedback 관리자 삭제 허용', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbAdm6'), { ...chatFb(), createdAt: Timestamp.now() });
+  });
+  await assertSucceeds(deleteDoc(doc(as(ADMIN), 'chatFeedback', 'fbAdm6')));
+});

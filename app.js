@@ -222,8 +222,122 @@ function fallbackButtons() {
     + btn('nearby', near ? T(near.label) : (lang == 'en' ? 'Nearby' : '주변 볼거리'))
     + btn('parcel', lang == 'en' ? 'Parcel guide' : '택배 안내');
 }
-function showFallback() {
-  add(fmtLine(T(D.fallback)) + '<div class="btns">' + fallbackButtons() + btn('contact', T(item('contact').label)) + '</div>');
+const FB = () => lang == 'en' ? {
+  open: 'Send this question to admin', send: 'Send now', cancel: 'Close', done: 'Sent', qLabel: 'Question',
+  note: 'Optional note', notePh: 'Add a short note if you want',
+  privacy: 'Please do not include your name, phone number, or email.',
+  thanks: 'Sent to the admin. We will add it to the guide soon!',
+  dup: 'This question was already sent.', wait: 'Please wait a moment and try again.',
+  fail: 'Could not send right now. Please try again later.', sending: 'Sending…'
+} : {
+  open: '관리자에게 이 질문 전달하기', send: '바로 전달', cancel: '닫기', done: '전달 완료', qLabel: '전달할 질문',
+  note: '한 줄 메모 (선택)', notePh: '덧붙일 말이 있으면 적어 주세요',
+  privacy: '이름·전화번호·이메일은 적지 말아 주세요.',
+  thanks: '관리자에게 전달했어요. 곧 안내에 반영해 둘게요!',
+  dup: '이미 전달한 질문이에요.', wait: '잠시 뒤에 다시 보내 주세요.',
+  fail: '지금은 전달하지 못했어요. 잠시 뒤 다시 시도해 주세요.', sending: '전달하는 중…'
+};
+const FB_SENT_KEY = 'munchang.chatFeedback.sent';
+const FB_COOLDOWN_MS = 10000;
+let fbBusy = false, fbLastAt = 0;
+function fbQuestion(q) {
+  const s = String(q || '').trim();
+  return s.length >= 2 ? s.slice(0, 300) : '';
+}
+function fbSentSet() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(FB_SENT_KEY) || '[]');
+    return new Set(Array.isArray(raw) ? raw.filter(x => typeof x === 'string') : []);
+  } catch (e) { return new Set(); }
+}
+function fbRemember(q) {
+  const s = fbSentSet();
+  s.add(q);
+  try { sessionStorage.setItem(FB_SENT_KEY, JSON.stringify([...s].slice(-40))); } catch (e) { /* 저장 실패해도 전송은 유지 */ }
+}
+function feedbackBoxHTML() {
+  const t = FB();
+  return '<div class="fb-box" hidden>'
+    + '<p class="s fb-qlabel">' + esc(t.qLabel) + '</p>'
+    + '<p class="fb-q"></p>'
+    + '<label class="fld">' + esc(t.note) + '<input class="fb-note" type="text" maxlength="300" autocomplete="off" placeholder="' + esc(t.notePh) + '"></label>'
+    + '<p class="s">' + esc(t.privacy) + '</p>'
+    + '<div class="btns"><button type="button" class="primary" data-fb-send>' + esc(t.send) + '</button>'
+    + '<button type="button" data-fb-cancel>' + esc(t.cancel) + '</button></div>'
+    + '<p class="fb-msg s" role="status"></p></div>';
+}
+function showFallback(q) {
+  const question = fbQuestion(q);
+  const already = question && fbSentSet().has(question);
+  const sendBtn = question
+    ? '<button type="button" class="fb-open" data-fb-open' + (already ? ' disabled' : '') + '>' + esc(already ? FB().done : FB().open) + '</button>'
+    : '';
+  const el = add(fmtLine(T(D.fallback)) + '<div class="btns">' + fallbackButtons() + btn('contact', T(item('contact').label)) + sendBtn + '</div>'
+    + (question && !already ? feedbackBoxHTML() : ''));
+  if (!question || already) return;
+  el.dataset.fbQ = question;
+  const qEl = el.querySelector('.fb-q');
+  if (qEl) qEl.textContent = question;
+}
+function setFbBusy(msg, busy) {
+  if (!msg) return;
+  msg.querySelectorAll('[data-fb-send], [data-fb-open], [data-fb-cancel], .fb-note').forEach(el => { el.disabled = !!busy; });
+}
+function openFeedbackBox(btn) {
+  const msg = btn && btn.closest('.msg');
+  const box = msg && msg.querySelector('.fb-box');
+  if (!box) return;
+  box.hidden = false;
+  const send = box.querySelector('[data-fb-send]');
+  if (send) send.focus();
+}
+function closeFeedbackBox(btn) {
+  const msg = btn && btn.closest('.msg');
+  const box = msg && msg.querySelector('.fb-box');
+  if (box) box.hidden = true;
+}
+async function sendChatFeedback(btn) {
+  const msg = btn && btn.closest('.msg');
+  if (!msg || fbBusy) return;
+  const t = FB();
+  const say = m => { const el = msg.querySelector('.fb-msg'); if (el) el.textContent = m; };
+  const question = fbQuestion(msg.dataset.fbQ);
+  const noteEl = msg.querySelector('.fb-note');
+  const note = String(noteEl && noteEl.value || '').trim().slice(0, 300);
+  if (!question) { say(t.fail); return; }
+  if (fbSentSet().has(question)) { say(t.dup); setFbBusy(msg, true); return; }
+  if (Date.now() - fbLastAt < FB_COOLDOWN_MS) { say(t.wait); return; }
+  fbBusy = true;
+  setFbBusy(msg, true);
+  say(t.sending);
+  try {
+    const c = await cloud();
+    if (!c || !c.fs || !c.db || typeof c.fs.addDoc !== 'function') throw new Error('offline');
+    await Promise.race([
+      c.fs.addDoc(c.fs.collection(c.db, 'chatFeedback'), {
+        question,
+        note,
+        lang: lang === 'en' ? 'en' : 'ko',
+        status: 'new',
+        source: 'chatbot_fallback',
+        createdAt: c.fs.serverTimestamp()
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000))
+    ]);
+    fbLastAt = Date.now();
+    fbRemember(question);
+    const box = msg.querySelector('.fb-box');
+    if (box) box.hidden = true;
+    const open = msg.querySelector('[data-fb-open]');
+    if (open) { open.disabled = true; open.textContent = t.done; }
+    say('');
+    add('<p>' + esc(t.thanks) + '</p>');
+  } catch (e) {
+    say(t.fail);
+    setFbBusy(msg, false);
+  } finally {
+    fbBusy = false;
+  }
 }
 function wantsCatalog(q, best) {
   const s = String(q || '').toLowerCase();
@@ -440,7 +554,7 @@ async function catalogAnswer(q, best, sc) {
   if (best && sc >= 12) return show(best.id);
   if (cat && cat.stores.length && /점포|가게|상점|상품|shop|store/.test(q.toLowerCase())) return showStores();
   if (best && sc >= 8) return show(best.id);
-  showFallback();
+  showFallback(q);
 }
 function renderQuick() {
   const q = D.items.filter(i => i.quick).map(i => `<button type="button" data-go="${i.id}">${i.icon}<br>${esc(T(i.label))}</button>`);
@@ -818,6 +932,12 @@ document.addEventListener('click', e => {
     if (onHome()) goNav('chat'); else showHome();
     return;
   }
+  const fbOpen = e.target.closest('[data-fb-open]');
+  if (fbOpen) { e.preventDefault(); if (!fbOpen.disabled) openFeedbackBox(fbOpen); return; }
+  const fbSend = e.target.closest('[data-fb-send]');
+  if (fbSend) { e.preventDefault(); sendChatFeedback(fbSend); return; }
+  const fbCancel = e.target.closest('[data-fb-cancel]');
+  if (fbCancel) { e.preventDefault(); closeFeedbackBox(fbCancel); return; }
   const g = e.target.closest('[data-go]');
   if (g) { if (!g.closest('.me')) add(esc(g.textContent), 'me'); show(g.dataset.go); }
   const l = e.target.closest('[data-lang]');
@@ -833,6 +953,14 @@ $('#tabChat').onclick = () => setTab('chat');
 $('#tabParcel').onclick = () => setTab('parcel');
 $('#tabTl').onclick = () => setTab('tl');
 $('#ask').onsubmit = e => { e.preventDefault(); const v = $('#q').value.trim(); if (v) { answer(v); $('#q').value = ''; } };
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const note = e.target.closest && e.target.closest('.fb-note');
+  if (!note) return;
+  e.preventDefault();
+  const send = note.closest('.fb-box') && note.closest('.fb-box').querySelector('[data-fb-send]');
+  if (send) sendChatFeedback(send);
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeNotice(); closeMenu(); } });
 window.addEventListener('hashchange', () => {
   if (!D) return;

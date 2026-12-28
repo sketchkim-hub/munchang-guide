@@ -1,6 +1,7 @@
 'use strict';
 let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko';
 let adminTab = 'parcel', base = null, P = null, fb = null, user = null, cloudApps = [], filter = 'all', authKnown = false, adminOk = false, denied = false;
+let chatFeedbacks = [], fbFilter = 'all', fbErr = '';
 const EMU = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('emu');
 const $ = s => document.querySelector(s);
 const A = {
@@ -203,14 +204,53 @@ function mainHTML() {
   return `<p><a href="index.html?lang=${lang === 'en' ? 'en' : 'ko'}#parcel">${esc(t('back'))}</a>
     <button type="button" id="logout">${esc(t('logout'))}</button></p>
     ${fb && user ? '' : `<p class="banner">${esc(t('warn'))}</p>`}
-    ${fb && user ? `<nav class="admintabs" aria-label="관리 메뉴"><button type="button" data-atab="parcel">📦 택배</button><button type="button" data-atab="stores">🏪 점포·상품</button><button type="button" data-atab="merchants">🙋 상인 승인 <span class="cnt"></span></button></nav>` : ''}
+    ${fb && user ? `<nav class="admintabs" aria-label="관리 메뉴"><button type="button" data-atab="parcel">📦 택배</button><button type="button" data-atab="stores">🏪 점포·상품</button><button type="button" data-atab="merchants">🙋 상인 승인 <span class="cnt"></span></button><button type="button" data-atab="feedback">💬 ${esc(lang === 'en' ? 'Customer questions' : '고객 질문·피드백')} <span class="cnt" id="fbCnt"></span></button></nav>` : ''}
     <div data-apane="parcel">
     <h2>${esc(t('title'))}</h2>
     ${settingsHTML()}
     ${appsHTML()}
     ${setupBox()}
     </div>
-    ${fb && user ? '<div data-apane="stores" id="storeAdmin"></div><div data-apane="merchants" id="merchantAdmin"></div>' : ''}`;
+    ${fb && user ? '<div data-apane="stores" id="storeAdmin"></div><div data-apane="merchants" id="merchantAdmin"></div><div data-apane="feedback" id="feedbackAdmin"></div>' : ''}`;
+}
+const FB_STATUS = ['new', 'reviewed', 'added'];
+function fbStatusLabel(s) {
+  if (lang === 'en') return s === 'reviewed' ? 'In review' : s === 'added' ? 'Added' : 'New';
+  return s === 'reviewed' ? '검토중' : s === 'added' ? '반영완료' : '미확인';
+}
+function fbNewCount() { return chatFeedbacks.filter(f => f.status === 'new').length; }
+function updateFeedbackBadge() {
+  const el = document.getElementById('fbCnt');
+  if (el) el.textContent = fbNewCount() ? String(fbNewCount()) : '';
+}
+function feedbackCard(f) {
+  const st = FB_STATUS.includes(f.status) ? f.status : 'new';
+  const when = MParcel.createdText(f);
+  const langTag = f.lang === 'en' ? 'EN' : 'KO';
+  const note = typeof f.note === 'string' ? f.note.trim() : '';
+  const adminNote = typeof f.adminNote === 'string' ? f.adminNote : '';
+  const statusBtns = FB_STATUS.map(s => `<button type="button" class="${s === st ? 'primary' : ''}" data-fb-status data-id="${esc(f.id)}" data-st="${s}">${esc(fbStatusLabel(s))}</button>`).join('');
+  return `<article class="appcard fb-card"><header><b>${esc(lang === 'en' ? 'Question' : '질문')}</b> <span class="s">${esc(when)}</span> <span class="flag">${esc(langTag)}</span> <span class="st st-${st === 'added' ? 'done' : st === 'reviewed' ? 'shipped' : 'received'}">${esc(fbStatusLabel(st))}</span></header>
+    <p class="fb-admin-q">${esc(f.question || '')}</p>
+    ${note ? `<p class="s">${esc(lang === 'en' ? 'Note' : '추가 메모')}: ${esc(note)}</p>` : ''}
+    <div class="btns">${statusBtns}</div>
+    <label class="fld">${esc(lang === 'en' ? 'Admin note (optional)' : '관리자 메모 (선택)')}<textarea data-fb-admin-note data-id="${esc(f.id)}" maxlength="500" rows="2">${esc(adminNote)}</textarea></label>
+    <div class="btns"><button type="button" data-fb-save-note data-id="${esc(f.id)}">${esc(lang === 'en' ? 'Save note' : '메모 저장')}</button>
+      <button type="button" data-fb-copy data-id="${esc(f.id)}">${esc(lang === 'en' ? 'Copy question' : '질문 복사')}</button>
+      <button type="button" class="danger" data-fb-del data-id="${esc(f.id)}">${esc(t('del'))}</button></div></article>`;
+}
+function renderFeedback() {
+  updateFeedbackBadge();
+  const el = document.getElementById('feedbackAdmin');
+  if (!el) return;
+  const filters = ['all', ...FB_STATUS].map(s => `<button type="button" class="${fbFilter === s ? 'primary' : ''}" data-fb-filter="${s}">${esc(s === 'all' ? (lang === 'en' ? 'All' : '전체') : fbStatusLabel(s) + (s === 'new' ? '(' + fbNewCount() + ')' : ''))}</button>`).join('');
+  const list = chatFeedbacks.filter(f => fbFilter === 'all' || f.status === fbFilter);
+  const empty = lang === 'en' ? 'No customer questions yet.' : '아직 전달된 질문이 없습니다.';
+  el.innerHTML = `<section><h2>${esc(lang === 'en' ? 'Customer questions' : '고객 질문·피드백')} (${chatFeedbacks.length})</h2>
+    <p class="banner">${esc(lang === 'en' ? 'Questions the guide could not answer. Review them and add the missing information.' : '챗봇이 바로 답하지 못한 질문입니다. 확인한 뒤 안내에 반영해 주세요.')}</p>
+    <div class="btns fb-filters">${filters}</div>
+    <p id="fbAdminErr" class="err">${esc(fbErr)}</p>
+    <div id="fbList">${list.length ? list.map(feedbackCard).join('') : `<p>${esc(empty)}</p>`}</div></section>`;
 }
 function paint(html) {
   $('#admin').innerHTML = html;
@@ -219,6 +259,7 @@ function paint(html) {
   document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
   applyTab();
   if (adminOk && fb && user && window.MStoreAdmin && document.getElementById('storeAdmin')) window.MStoreAdmin.mount(fb, user);
+  if (adminOk && fb && user) renderFeedback();
   const box = document.getElementById('rulesBox');
   if (box) fetch('firestore.rules').then(r => r.text()).then(txt => { box.textContent = txt; }).catch(() => {});
 }
@@ -320,6 +361,53 @@ async function setStatus(id, status, src) {
   if (c) c.status = status;
   renderApps();
 }
+function feedbackById(id) { return chatFeedbacks.find(f => f.id === id); }
+async function setFeedbackStatus(id, status) {
+  if (!fb || !user || !adminOk || !FB_STATUS.includes(status)) return;
+  try {
+    await fb.fs.updateDoc(fb.fs.doc(fb.db, 'chatFeedback', id), { status });
+    fbErr = '';
+  } catch (e) {
+    fbErr = lang === 'en' ? 'Could not update the status.' : '상태를 바꾸지 못했습니다.';
+    renderFeedback();
+  }
+}
+async function saveFeedbackNote(id) {
+  if (!fb || !user || !adminOk) return;
+  const box = [...document.querySelectorAll('[data-fb-admin-note]')].find(el => el.dataset.id === id);
+  const adminNote = String(box && box.value || '').trim().slice(0, 500);
+  try {
+    await fb.fs.updateDoc(fb.fs.doc(fb.db, 'chatFeedback', id), { adminNote });
+    fbErr = '';
+  } catch (e) {
+    fbErr = lang === 'en' ? 'Could not save the note.' : '관리자 메모를 저장하지 못했습니다.';
+    renderFeedback();
+  }
+}
+async function copyFeedbackQuestion(id) {
+  const f = feedbackById(id);
+  const text = f && typeof f.question === 'string' ? f.question : '';
+  if (!text) return;
+  try { await navigator.clipboard.writeText(text); } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (err) {}
+    ta.remove();
+  }
+}
+async function removeFeedback(id) {
+  if (!fb || !user || !adminOk) return;
+  if (!confirm(lang === 'en' ? 'Delete this question?' : '이 질문을 삭제할까요?')) return;
+  try {
+    await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'chatFeedback', id));
+    fbErr = '';
+  } catch (e) {
+    fbErr = lang === 'en' ? 'Could not delete the question.' : '질문을 삭제하지 못했습니다.';
+    renderFeedback();
+  }
+}
 async function removeApp(id, src) {
   if (!confirm(t('delAsk'))) return;
   if (src === 'cloud' && fb && user) {
@@ -397,6 +485,8 @@ function stopListen() {
   unsubs = [];
   listening = false;
   cloudApps = [];
+  chatFeedbacks = [];
+  fbErr = '';
 }
 function listen() {
   if (listening) return;
@@ -415,6 +505,14 @@ function listen() {
   }, err => {
     const el = document.getElementById('appsErr');
     if (el) el.textContent = lang === 'en' ? 'Could not load requests.' : '신청 목록을 불러오지 못했습니다.';
+  }));
+  unsubs.push(fs.onSnapshot(fs.query(fs.collection(db, 'chatFeedback'), fs.orderBy('createdAt', 'desc'), fs.limit(300)), snap => {
+    chatFeedbacks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    fbErr = '';
+    renderFeedback();
+  }, () => {
+    fbErr = lang === 'en' ? 'Could not load customer questions.' : '고객 질문을 불러오지 못했습니다.';
+    renderFeedback();
   }));
 }
 document.addEventListener('click', async e => {
@@ -448,6 +546,16 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'exportXls') return exportApps('xls');
   const del = e.target.closest('[data-del-app]');
   if (del) return removeApp(del.dataset.id, del.dataset.src);
+  const fbFilterBtn = e.target.closest('[data-fb-filter]');
+  if (fbFilterBtn) { fbFilter = fbFilterBtn.dataset.fbFilter; renderFeedback(); return; }
+  const fbStatusBtn = e.target.closest('[data-fb-status]');
+  if (fbStatusBtn) return setFeedbackStatus(fbStatusBtn.dataset.id, fbStatusBtn.dataset.st);
+  const fbSaveNote = e.target.closest('[data-fb-save-note]');
+  if (fbSaveNote) return saveFeedbackNote(fbSaveNote.dataset.id);
+  const fbCopy = e.target.closest('[data-fb-copy]');
+  if (fbCopy) return copyFeedbackQuestion(fbCopy.dataset.id);
+  const fbDel = e.target.closest('[data-fb-del]');
+  if (fbDel) return removeFeedback(fbDel.dataset.id);
   if (e.target.id === 'copyRules') {
     const txt = (document.getElementById('rulesBox') || {}).textContent || '';
     try { await navigator.clipboard.writeText(txt); e.target.textContent = t('copied'); } catch (err) {}
