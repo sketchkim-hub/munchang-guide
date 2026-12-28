@@ -45,6 +45,7 @@
       errWeak: '더 어려운 비밀번호로 정해 주세요.', tooFast: '조금만 천천히 확인한 뒤 다시 눌러 주세요.',
       waitLogin: '잠시 뒤에 다시 시도해 주세요.',
       recv: '받는 분', item: '물품', dateW: '희망일', guide: '택배 요금·마감 안내 보기', share: '이 신청 페이지 주소',
+      deskTitle: '택배 접수 문의', deskHint: '번호를 누르면 바로 전화할 수 있어요.',
       welcome: '가입됐어요. 이제 신청하면 내 신청 내역에 남아요.', loggedIn: '로그인됐어요.'
     },
     en: {
@@ -78,6 +79,7 @@
       errWeak: 'Please choose a stronger password.', tooFast: 'Please check the form, then press again.',
       waitLogin: 'Please wait a moment and try again.',
       recv: 'Recipient', item: 'Item', dateW: 'Date wanted', guide: 'Rates and cut-off', share: 'Link to this page',
+      deskTitle: 'Parcel desk', deskHint: 'Tap the number to call.',
       welcome: 'Account created. Your requests will now be listed.', loggedIn: 'Signed in.'
     }
   };
@@ -100,6 +102,17 @@
   }
   function pageUrl() { return location.origin + location.pathname; }
   function guideUrl() { return 'index.html' + (lang === 'en' ? '?lang=en' : ''); }
+  function deskPhone() {
+    const phone = ((P && P.contact_phone) || (D && D.parcel_info && D.parcel_info.contact_phone) || '010-4231-0633').trim() || '010-4231-0633';
+    return phone;
+  }
+  function deskPhoneHTML() {
+    const phone = deskPhone();
+    const tel = phone === '010-4231-0633' ? '010-4231-0633' : phone.replace(/[^\d+]/g, '');
+    return `<p class="deskphone" id="deskPhone"><span class="desk-label">${esc(u('deskTitle'))}</span>`
+      + `<a class="tel" href="tel:${esc(tel)}">${esc(phone)}</a>`
+      + `<span class="s">${esc(u('deskHint'))}</span></p>`;
+  }
 
   // ---------- 화면 ----------
   function acctBar() {
@@ -126,7 +139,7 @@
     const today = MParcel.todayKey(seoulNow());
     const pf = profile || {};
     const senderName = pf.nickname || pf.name || '';
-    return `<form id="parcelForm" novalidate autocomplete="on">
+    return `${deskPhoneHTML()}<form id="parcelForm" novalidate autocomplete="on">
       <h2 id="apply">${esc(M('apply'))}</h2>
       ${user ? '' : `<p class="s">${esc(u('memberWhy'))}</p>`}
       <p class="boxnote">${esc(M('boxFeeNote'))}</p>
@@ -169,6 +182,7 @@
     let h = `<section class="done"><h2>✅ ${esc(u('doneTitle'))}</h2>
       <p class="s">${esc(u('code'))}</p><p class="code" id="receiptCode">${esc(a.id)}</p>
       <p class="${guest ? 'banner' : 's'}">${esc(guest ? u('guestKeep') : u('memberKeep'))}</p>
+      ${deskPhoneHTML()}
       <p class="s">${esc(u('copyBox'))}</p>
       <textarea id="reqText" readonly></textarea>
       <div class="btns"><button type="button" data-act="copy">${esc(M('copy'))}</button>
@@ -444,6 +458,8 @@
       if (!document.getElementById('parcelForm')) return;
       const g = document.querySelector('.guidebox');
       if (g) g.innerHTML = `<summary>${esc(u('guide'))}</summary>` + MParcel.guideHTML(P, lang, seoulNow(), D.meta.phone);
+      const desk = document.getElementById('deskPhone');
+      if (desk) desk.outerHTML = deskPhoneHTML();
       updateEstimate();
     }, () => {});
     c.au.onAuthStateChanged(c.auth, async usr => {

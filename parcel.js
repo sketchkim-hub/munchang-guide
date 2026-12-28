@@ -196,6 +196,7 @@
     if (!/^\d{2}:\d{2}$/.test(p.cutoff.time || '')) p.cutoff.time = '13:00';
     if (!p.rates.length) p.rates = DEFAULT_RATES.map(r => ({ ...r }));
     if (!(Number(p.over_kg) > 0)) p.over_kg = 15;
+    if (!(String(p.contact_phone || '').trim())) p.contact_phone = '010-4231-0633';
     return p;
   }
   function blank() {
@@ -212,7 +213,7 @@
       carrier: { ko: '', en: '' },
       dropoff: { ko: '', en: '' },
       tracking: { ko: '', en: '' },
-      contact_phone: '',
+      contact_phone: '010-4231-0633',
       cautions: { ko: '', en: '' },
       kakao_url: '',
       shops: [],
@@ -234,7 +235,7 @@
       carrier: pair(b.carrier, { ko: '', en: '' }),
       dropoff: pair(b.dropoff, { ko: '', en: '' }),
       tracking: pair(b.tracking, { ko: '', en: '' }),
-      contact_phone: typeof b.contact_phone === 'string' ? b.contact_phone : '',
+      contact_phone: typeof b.contact_phone === 'string' && b.contact_phone.trim() ? b.contact_phone : '010-4231-0633',
       cautions: pair(b.cautions, { ko: '', en: '' }),
       kakao_url: typeof b.kakao_url === 'string' ? b.kakao_url : '',
       shops: Array.isArray(b.shops) ? b.shops.map(s => String(s)) : [],
@@ -255,7 +256,7 @@
       ['rate_condition', 'box_spec', 'holidays', 'carrier', 'dropoff', 'tracking', 'cautions'].forEach(k => {
         if (over[k]) p[k] = pair(over[k], p[k]);
       });
-      if (typeof over.contact_phone === 'string') p.contact_phone = over.contact_phone.slice(0, 40);
+      if (typeof over.contact_phone === 'string' && over.contact_phone.trim()) p.contact_phone = over.contact_phone.trim().slice(0, 40);
       if (typeof over.kakao_url === 'string') {
         const u = over.kakao_url.trim().slice(0, 300);
         p.kakao_url = (u === '' || u.startsWith('https://')) ? u : p.kakao_url;
@@ -463,8 +464,9 @@
     h += '<p><b>' + esc(en ? 'Phone' : '전화') + '</b>\n' + esc(t(lang, 'phoneAssoc')) +
       ' <a class="tel" href="tel:+82422728903">' + esc(shown) + '</a>';
     if ((S.contact_phone || '').trim()) {
-      const tel = S.contact_phone.replace(/[^\d+]/g, '');
-      h += '\n' + esc(t(lang, 'phoneDesk')) + ' <a class="tel" href="tel:' + esc(tel) + '">' + esc(S.contact_phone) + '</a>';
+      const shownPhone = S.contact_phone.trim();
+      const tel = shownPhone === '010-4231-0633' ? '010-4231-0633' : shownPhone.replace(/[^\d+]/g, '');
+      h += '\n' + esc(t(lang, 'phoneDesk')) + ' <a class="tel" href="tel:' + esc(tel) + '">' + esc(shownPhone) + '</a>';
     } else missing.push(en ? 'Parcel desk phone' : '택배 전용 연락처');
     h += '</p>';
     if (missing.length) h += '<p class="pending">' + esc(t(lang, 'missing')) + ': ' + esc(missing.join(', ')) + '</p>';
