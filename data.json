@@ -21,8 +21,8 @@
   "en": "This is an unofficial guide run by a local business (Jsquare), not an official service of the Munchang Market Merchants' Association. Information may change; please confirm important details with the shop or the association (+82-42-272-8903)."
  },
  "fallback": {
-  "ko": "그 질문은 아직 준비 중이에요. 아래 메뉴를 눌러 보시거나 상인회(042-272-8903)에 문의해 주세요.",
-  "en": "Sorry, that's not ready yet. Try the menu below or call the association (+82-42-272-8903)."
+  "ko": "그 질문은 제가 바로 답하기 어려워요. 아래에서 많이 찾는 안내를 눌러 보시거나, 다른 말로 다시 물어봐 주세요. 상인회(042-272-8903)에도 문의할 수 있어요.",
+  "en": "I couldn't match that yet. Tap a popular guide below, or try asking in another way. You can also call +82-42-272-8903."
  },
  "parking_lot": {
   "name": {
@@ -153,10 +153,13 @@
    "keywords": [
     "주차",
     "주차장",
-    "차",
+    "주차어디",
+    "주차 어디",
+    "공영주차",
+    "파킹",
     "parking",
     "park",
-    "car"
+    "car park"
    ],
    "answer": {
     "ko": [
@@ -197,6 +200,14 @@
     "화장실",
     "편의",
     "atm",
+    "에이티엠",
+    "현금",
+    "은행",
+    "금융",
+    "새마을금고",
+    "신협",
+    "창신",
+    "문창신협",
     "고객센터",
     "보관함",
     "카트",
@@ -205,7 +216,9 @@
     "상품권",
     "toilet",
     "restroom",
-    "facilit"
+    "facilit",
+    "bank",
+    "cash"
    ],
    "answer": {
     "ko": [
@@ -213,23 +226,73 @@
      "• 화장실: 공중화장실·주차장 있음(소진공 데이터). 주차장 개방화장실(약 5m, 24시간, 장애인 화장실), 시장 개방화장실(약 99m, 24시간) — 위치·사진 확인 필요",
      "• 천장 아케이드가 있어 눈·비 걱정 없이 장보기 가능",
      "• 물품보관함·카트·유아놀이방·고객안내센터·고객휴게실·자전거보관소: 제3자 사이트 자료 — 현장 확인 필요",
-     "• ATM 위치: 준비 중\n• 고객센터 위치·운영시간: 준비 중\n• 온누리상품권 가맹 점포 목록: 준비 중",
-     "• 영업시간: 중구청 07:00~21:00 표기 / 관광공사 \"점포별로 다름\" — 확인 필요"
+     "• ATM·은행: 시장 인근 금융기관으로 창신새마을금고·문창신협 ATM이 있어요. 운영 시간은 기관마다 다를 수 있어요.",
+     "• 고객센터 위치·운영시간: 준비 중\n• 온누리상품권 가맹 점포 목록: 준비 중",
+     "• 영업시간: 중구청 07:00~21:00 표기 / 관광공사 \"점포별로 다름\" — 확인 필요",
+     "공개 자료 기반 안내이며 점포별 영업·메뉴는 바뀔 수 있습니다. 점포 이름·가격은 동의하고 공개된 점포만 안내해요."
     ],
     "en": [
      "Facilities 🚻",
      "• Public restrooms and parking: available (open data). Exact locations: to be confirmed.",
      "• Covered arcade — shop in rain or snow.",
      "• Lockers, carts, kids' room, customer center: third-party info, to be confirmed.",
-     "• ATM: coming soon",
-     "• Hours: 07:00–21:00 per Jung-gu Office; varies by shop."
+     "• ATM/banks nearby: Changsin Saemaul Geumgo and Munchang Credit Union ATMs. Hours vary by institution.",
+     "• Hours: 07:00–21:00 per Jung-gu Office; varies by shop.",
+     "This is based on public sources. Hours and menus can change by shop. Shop names and prices are shown only for shops that consented and are published."
     ]
    },
    "buttons": [
+    "atm",
     "parcel",
     "parking"
    ],
    "quick": true
+  },
+  {
+   "id": "atm",
+   "icon": "🏧",
+   "label": {
+    "ko": "ATM·은행",
+    "en": "ATM & banks"
+   },
+   "keywords": [
+    "atm",
+    "에이티엠",
+    "현금",
+    "은행",
+    "금융",
+    "출금",
+    "새마을금고",
+    "신협",
+    "창신새마을금고",
+    "문창신협",
+    "bank",
+    "cash"
+   ],
+   "answer": {
+    "ko": [
+     "ATM·은행 안내 🏧",
+     "시장 인근 금융기관으로 창신새마을금고와 문창신협이 있고, ATM을 이용할 수 있어요.",
+     "• 창신새마을금고 본점: 대전 중구 문창로6번길 14 (문창동) 일대",
+     "• 문창신협 본점: 대전 중구 보문로 24-1 (문창동) 일대",
+     "운영 시간·기기 위치는 기관마다 다를 수 있으니 방문 전에 확인해 주세요.",
+     "공개 자료 기반 안내이며 점포별 영업·메뉴는 바뀔 수 있습니다. 점포 이름·가격은 동의하고 공개된 점포만 안내해요."
+    ],
+    "en": [
+     "ATM and banks 🏧",
+     "Near the market: Changsin Saemaul Geumgo and Munchang Credit Union, with ATMs.",
+     "• Changsin Saemaul Geumgo HQ area: 14 Munchang-ro 6beon-gil, Jung-gu",
+     "• Munchang Credit Union HQ area: 24-1 Bomun-ro, Jung-gu",
+     "Hours and machine locations can change; please check before you go.",
+     "This is based on public sources. Hours and menus can change by shop. Shop names and prices are shown only for shops that consented and are published."
+    ]
+   },
+   "buttons": [
+    "facilities",
+    "parking",
+    "map"
+   ],
+   "quick": false
   },
   {
    "id": "food",
@@ -247,29 +310,164 @@
     "칼국수",
     "감자전",
     "족발",
+    "간식",
+    "뭐먹지",
+    "뭐 먹지",
+    "뭐 먹을",
+    "식사",
+    "분식",
+    "냉면",
+    "진주냉면",
+    "육전",
+    "감자탕",
+    "국밥",
+    "왕만두",
+    "꽈배기",
+    "찹쌀꽈배기",
+    "닭강정",
+    "찐빵",
+    "오리바베큐",
+    "떡집",
+    "방앗간",
+    "커피",
+    "옛날커피",
+    "디저트",
+    "군고구마",
+    "커피콩빵",
+    "수제차",
     "food",
     "eat",
     "tteok",
-    "rice cake"
+    "rice cake",
+    "snack",
+    "noodle"
    ],
    "answer": {
     "ko": [
-     "문창시장은 떡으로 유명한 시장이에요 🍡 한때 대전에서 거래되던 떡의 60%를 만들었다고 해요. (출처: 문화저널 맥, 『대전문화』 제30호 364쪽)",
-     "언급된 먹거리: 감자전, 칼국수(팥칼국수 포함), 족발, 추어탕, 닭강정, 찐빵·도너츠, 열무국수",
-     "점포별 안내(점포명·메뉴·가격·위치): 준비 중 — 동의한 점포만 소개해요.",
-     "떡집·방앗간이 여러 곳 있어요."
+     "문창시장 먹거리 안내 🍡",
+     "문창시장은 떡으로 유명한 시장이에요. 한때 대전에서 거래되던 떡의 60%를 만들었다고 해요. (출처: 문화저널 맥, 『대전문화』 제30호 364쪽)",
+     "대전시 「월간 대전이즈유」(2022.02)는 문창시장을 「바람떡의 원산지 문창시장」으로 소개했어요. 떡집·방앗간 골목과 고추·기름 방앗간이 시장의 대표 특징이에요.",
+     "든든한 식사·시장 간식: 진주냉면·육전, 감자탕·국밥, 칼국수·전, 왕만두, 찹쌀꽈배기, 시장 닭강정, 찐빵, 오리바베큐 등",
+     "카페·디저트: 테이크아웃 커피·옛날커피·수제차·커피콩빵·군고구마 등",
+     "점포별 메뉴·가격은 동의하고 공개된 점포만 바로 찾아 드려요. 「점포·상품 보기」를 누르거나 메뉴 이름을 물어보세요.",
+     "공개 자료 기반 안내이며 점포별 영업·메뉴는 바뀔 수 있습니다. 점포 이름·가격은 동의하고 공개된 점포만 안내해요."
     ],
     "en": [
-     "Munchang Market is famous for tteok (Korean rice cakes) 🍡 It once produced about 60% of the rice cakes sold in Daejeon.",
-     "Dishes mentioned: potato pancake, kalguksu noodles (incl. red-bean), jokbal, loach soup, sweet fried chicken, steamed buns & donuts, yeolmu noodles.",
-     "Shop-by-shop guide: coming soon (only shops that consent)."
+     "Food at Munchang Market 🍡",
+     "The market is famous for tteok (Korean rice cakes) and was once said to make about 60% of rice cakes sold in Daejeon.",
+     "Daejeon city's monthly magazine (Feb 2022) introduced Munchang as the home of baram-tteok, with rice-cake shops, mills, and chili/oil mills.",
+     "Meals and snacks: Jinju naengmyeon and yukjeon, gamjatang and gukbap, kalguksu and jeon, dumplings, twisted doughnuts, market fried chicken, steamed buns, duck barbecue.",
+     "Cafe treats: takeaway coffee, old-style coffee, handmade tea, coffee-bean bread, roasted sweet potato.",
+     "This is based on public sources. Hours and menus can change by shop. Shop names and prices are shown only for shops that consented and are published."
     ]
    },
    "buttons": [
+    "famous",
     "baram",
-    "story"
+    "shopping",
+    "ballpark"
    ],
    "quick": true
+  },
+  {
+   "id": "famous",
+   "icon": "⭐",
+   "label": {
+    "ko": "유명한 것",
+    "en": "What's famous"
+   },
+   "keywords": [
+    "유명",
+    "유명한",
+    "유명한게",
+    "유명한거",
+    "뭐가유명",
+    "대표",
+    "명물",
+    "특징",
+    "하이라이트",
+    "famous",
+    "highlight"
+   ],
+   "answer": {
+    "ko": [
+     "문창시장에서 많이 찾는 유명한 것 ⭐",
+     "1967년에 문을 연 대전 중구 전통시장이에요. 주소는 문창동 보문로20번길 22이고, 공개 자료 기준 점포는 약 160여 곳이에요.",
+     "업종 구성(공개 조사): 식당·분식·간식 24, 반찬·김치·두부·족발 15, 떡집·방앗간 6, 고추·기름 방앗간 7, 정육·축산 10, 수산·건어물·젓갈 16, 청과·채소·쌀 22, 카페·베이커리 9, 의류·잡화·생활 50 등",
+     "대전시 「월간 대전이즈유」(2022.02)는 문창시장을 「바람떡의 원산지 문창시장」으로 소개했어요. 떡집·방앗간 골목과 고추·기름 방앗간이 대표 특징이에요.",
+     "든든한 식사·시장 간식: 진주냉면·육전, 감자탕·국밥, 칼국수·전, 왕만두, 찹쌀꽈배기, 시장 닭강정, 찐빵, 오리바베큐 등",
+     "장보기: 수제 반찬·김치·두부·족발, 신선한 청과·수산·정육",
+     "카페·디저트: 테이크아웃 커피·옛날커피·수제차·커피콩빵·군고구마 등",
+     "대전 한화생명 볼파크(야구장) 인근이라 경기 관람 전후 먹거리·음료 포장 코스로 많이 찾아요.",
+     "편의: 공영주차장, 시외 택배 접수, 시장 인근 창신새마을금고·문창신협 ATM",
+     "공개 자료 기반 안내이며 점포별 영업·메뉴는 바뀔 수 있습니다. 점포 이름·가격은 동의하고 공개된 점포만 안내해요."
+    ],
+    "en": [
+     "What's famous at Munchang Market ⭐",
+     "A traditional market in Jung-gu, Daejeon, opened in 1967 at 22 Bomun-ro 20beon-gil. Public sources describe about 160 shops.",
+     "Shop mix (public survey): restaurants/snacks 24, side dishes/kimchi/tofu/jokbal 15, rice-cake shops/mills 6, chili/oil mills 7, meat 10, seafood/dried fish/jeotgal 16, produce/rice 22, cafe/bakery 9, clothing/household 50.",
+     "Daejeon city's monthly magazine (Feb 2022) called it the home of baram-tteok, with rice-cake alleys and chili/oil mills.",
+     "Meals and snacks include Jinju naengmyeon, gamjatang, kalguksu, dumplings, twisted doughnuts, fried chicken, steamed buns, and duck barbecue.",
+     "The Hanwha Life Ballpark is nearby, so many visitors pack food and drinks before or after a game.",
+     "Amenities: public parking, out-of-town parcel drop-off, and nearby Changsin Saemaul Geumgo / Munchang Credit Union ATMs.",
+     "This is based on public sources. Hours and menus can change by shop. Shop names and prices are shown only for shops that consented and are published."
+    ]
+   },
+   "buttons": [
+    "food",
+    "baram",
+    "ballpark",
+    "shopping"
+   ],
+   "quick": false
+  },
+  {
+   "id": "shopping",
+   "icon": "🛒",
+   "label": {
+    "ko": "장보기·선물",
+    "en": "Groceries & gifts"
+   },
+   "keywords": [
+    "장보기",
+    "장 보기",
+    "반찬",
+    "김치",
+    "두부",
+    "족발",
+    "청과",
+    "채소",
+    "수산",
+    "정육",
+    "선물",
+    "시장보기",
+    "grocery",
+    "gift",
+    "side dish"
+   ],
+   "answer": {
+    "ko": [
+     "장보기·선물 안내 🛒",
+     "문창시장에서는 수제 반찬·김치·두부·족발과 신선한 청과·수산·정육을 많이 찾아요.",
+     "고추·기름 방앗간, 떡집·방앗간에서 장이나 선물용으로 사 가는 분도 많아요.",
+     "시외로 보내려면 시장 시외 택배 접수를 이용할 수 있어요. 접수 마감은 오후 1시예요.",
+     "점포별 상품·가격은 동의하고 공개된 점포만 안내해요. 「점포·상품 보기」를 눌러 보세요.",
+     "공개 자료 기반 안내이며 점포별 영업·메뉴는 바뀔 수 있습니다. 점포 이름·가격은 동의하고 공개된 점포만 안내해요."
+    ],
+    "en": [
+     "Groceries and gifts 🛒",
+     "Shoppers often look for handmade side dishes, kimchi, tofu, jokbal, and fresh produce, seafood, and meat.",
+     "Chili/oil mills and rice-cake shops are also popular for gifts.",
+     "Out-of-town parcels can be dropped off at the market. Cut-off is 1:00 PM.",
+     "This is based on public sources. Hours and menus can change by shop. Shop names and prices are shown only for shops that consented and are published."
+    ]
+   },
+   "buttons": [
+    "parcel",
+    "food",
+    "famous"
+   ],
+   "quick": false
   },
   {
    "id": "nearby",
@@ -291,31 +489,77 @@
     "대전천",
     "nearby",
     "sight",
-    "ballpark"
+    "ballpark",
+    "baseball"
    ],
    "answer": {
     "ko": [
      "주변 둘러볼 곳 🗺️",
      "• 대전천 — 보문교·인창교·문창교로 이어지는 천변 산책",
-     "• 대전한화생명볼파크 — 중구 대종로 373, 2025년 3월 개장, 한화 이글스 홈구장",
+     "• 대전한화생명볼파크 — 중구 대종로 373, 2025년 3월 개장, 한화 이글스 홈구장. 문창시장은 야구장 인근이라 경기 관람 전후 먹거리·음료 포장 코스로 많이 찾아요.",
      "• 보문산 큰나무 전망대 — 대사동 산1-65, 화~일 09:00~21:00, 월요일 휴무, 입장 무료(블로그 기준)",
      "• 보문산성 — 대전광역시 기념물, 야외음악당에서 약 1km 산길",
      "• 대전오월드 · 뿌리공원 — 가족 나들이",
-     "이동 시간·추천 코스: 준비 중"
+     "이동 시간·추천 코스: 준비 중",
+     "공개 자료 기반 안내이며 점포별 영업·메뉴는 바뀔 수 있습니다. 점포 이름·가격은 동의하고 공개된 점포만 안내해요."
     ],
     "en": [
      "Nearby 🗺️",
      "• Daejeoncheon stream walk",
-     "• Daejeon Hanwha Life Ballpark — 373 Daejong-ro, opened Mar 2025, home of Hanwha Eagles",
+     "• Daejeon Hanwha Life Ballpark — 373 Daejong-ro, opened Mar 2025, home of Hanwha Eagles. The market is nearby, so many people pick up food and drinks before or after a game.",
      "• Bomunsan Big Tree Observatory — Tue–Sun 09:00–21:00, closed Mon, free (per blog)",
      "• Bomunsanseong Fortress, O-World, Ppuri Park",
-     "Travel times & routes: coming soon"
+     "Travel times & routes: coming soon",
+     "This is based on public sources. Hours and menus can change by shop. Shop names and prices are shown only for shops that consented and are published."
     ]
    },
    "buttons": [
+    "ballpark",
     "map"
    ],
    "quick": true
+  },
+  {
+   "id": "ballpark",
+   "icon": "⚾",
+   "label": {
+    "ko": "야구장 먹거리",
+    "en": "Ballpark snacks"
+   },
+   "keywords": [
+    "야구장",
+    "야구",
+    "볼파크",
+    "이글스",
+    "경기",
+    "사갈까",
+    "뭐 사갈",
+    "포장",
+    "ballpark",
+    "baseball",
+    "eagles"
+   ],
+   "answer": {
+    "ko": [
+     "야구장 가기 전후에 들르기 좋은 문창시장 ⚾",
+     "대전 한화생명 볼파크(야구장) 인근이라 경기 관람 전후 먹거리·음료를 포장해 가는 코스로 많이 찾는 시장이에요.",
+     "포장하기 좋은 것: 시장 닭강정, 찹쌀꽈배기, 찐빵, 왕만두, 오리바베큐, 테이크아웃 커피·옛날커피, 커피콩빵, 군고구마 등",
+     "메뉴 이름을 물어보시면 동의하고 공개된 점포의 메뉴·가격을 바로 찾아 드려요.",
+     "공개 자료 기반 안내이며 점포별 영업·메뉴는 바뀔 수 있습니다. 점포 이름·가격은 동의하고 공개된 점포만 안내해요."
+    ],
+    "en": [
+     "Munchang Market before or after a ballgame ⚾",
+     "The market is near Daejeon Hanwha Life Ballpark, so many people pack food and drinks around game time.",
+     "Easy takeaway ideas: fried chicken, twisted doughnuts, steamed buns, dumplings, duck barbecue, takeaway coffee, coffee-bean bread, roasted sweet potato.",
+     "This is based on public sources. Hours and menus can change by shop. Shop names and prices are shown only for shops that consented and are published."
+    ]
+   },
+   "buttons": [
+    "food",
+    "nearby",
+    "parking"
+   ],
+   "quick": false
   },
   {
    "id": "story",
@@ -330,15 +574,19 @@
     "연표",
     "조선",
     "유래",
-    "어떻게",
     "생겼",
+    "언제생겼",
+    "언제 생겼",
+    "몇년도",
+    "개설",
     "장터",
     "서정장",
     "뚝방",
     "history",
     "story",
     "joseon",
-    "old"
+    "old",
+    "founded"
    ],
    "answer": {
     "ko": [
@@ -464,7 +712,10 @@
     "당일배송",
     "same-day",
     "cutoff",
-    "cut-off"
+    "cut-off",
+    "택배안내",
+    "택배 안내",
+    "택배어디"
    ],
    "answer": {
     "ko": [
@@ -618,21 +869,28 @@
    "keywords": [
     "바람떡",
     "공장떡",
-    "baram"
+    "baram",
+    "바람 떡"
    ],
    "answer": {
     "ko": [
      "바람떡 이야기 🍡",
-     "떡 반죽을 얇게 밀어 앙금을 넣고 반으로 접은 뒤 밥그릇으로 찍어 만들어요. 찍을 때 공기가 들어가 불룩해져서 '바람떡'이래요. 다른 지역 방앗간에서는 안 만들어서 '공장떡'이라고도 불렸어요.\n(출처: 월간 대전, 『대전문화』 제30호 366쪽)"
+     "대전시 「월간 대전이즈유」(2022.02)는 문창시장을 「바람떡의 원산지 문창시장」으로 소개했어요.",
+     "떡 반죽을 얇게 밀어 앙금을 넣고 반으로 접은 뒤 밥그릇으로 찍어 만들어요. 찍을 때 공기가 들어가 불룩해져서 '바람떡'이래요. 다른 지역 방앗간에서는 안 만들어서 '공장떡'이라고도 불렸어요.\n(출처: 월간 대전, 『대전문화』 제30호 366쪽; 월간 대전이즈유 2022.02)",
+     "떡집·방앗간 골목은 문창시장의 대표 특징이에요. 지금 파는 곳·가격은 동의하고 공개된 점포가 있으면 함께 찾아 드려요.",
+     "공개 자료 기반 안내이며 점포별 영업·메뉴는 바뀔 수 있습니다. 점포 이름·가격은 동의하고 공개된 점포만 안내해요."
     ],
     "en": [
      "Baram-tteok 🍡",
-     "Thin dough filled with sweet bean paste, folded and pressed with a rice bowl — air gets trapped and it puffs up, hence 'baram' (wind). It was the market's signature rice cake."
+     "Daejeon city's monthly magazine (Feb 2022) called Munchang Market the home of baram-tteok.",
+     "Thin dough filled with sweet bean paste, folded and pressed with a rice bowl — air gets trapped and it puffs up, hence 'baram' (wind). It was the market's signature rice cake.",
+     "This is based on public sources. Hours and menus can change by shop. Shop names and prices are shown only for shops that consented and are published."
     ]
    },
    "buttons": [
     "tteok",
-    "story"
+    "food",
+    "famous"
    ],
    "quick": false
   },
@@ -645,7 +903,10 @@
    },
    "keywords": [
     "도매",
-    "방앗간"
+    "방앗간",
+    "떡집",
+    "떡 도매",
+    "rice cake mill"
    ],
    "answer": {
     "ko": [
@@ -863,6 +1124,9 @@
   "W2": "대전 중구 문화관광",
   "W5": "대전시 월간 일류도시대전",
   "W8": "대전 중구청 문창동 소개",
-  "W12": "위키백과 대전한화생명볼파크"
+  "W12": "위키백과 대전한화생명볼파크",
+  "W13": "대전시 「월간 대전이즈유」 2022.02 「바람떡의 원산지 문창시장을 찾아」",
+  "W14": "대전관광 문창전통시장 소개(야구장 인근)",
+  "W15": "공개 지도·금융기관 안내(창신새마을금고·문창신협)"
  }
 }

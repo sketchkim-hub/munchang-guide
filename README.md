@@ -9,7 +9,7 @@
 - `?lang=en` 으로 영어 화면 바로 열기, `#parking` 처럼 해시로 특정 메뉴 열기(QR별 시작 화면용). 해시가 있으면 홈을 건너뛰고 해당 안내를 엽니다.
 
 ## 파일
-index.html · style.css · home.css(큰 버튼 첫 화면) · app.js(로직) · parcel.js(택배 공통) · admin.html · admin.js · firebase-config.js · firestore.rules · data.json(내용) · manifest.json · sw.js(오프라인 캐시, 캐시 이름 `munchang-v23`: 앱 파일을 고치면 번호를 올리기. data.json과 firebase-config.js는 네트워크 우선) · icons/ · shots/(테스트 스크린샷)
+index.html · style.css · home.css(큰 버튼 첫 화면) · app.js(로직) · parcel.js(택배 공통) · admin.html · admin.js · firebase-config.js · firestore.rules · data.json(내용) · manifest.json · sw.js(오프라인 캐시, 캐시 이름 `munchang-v25`: 앱 파일을 고치면 번호를 올리기. data.json과 firebase-config.js는 네트워크 우선) · icons/ · shots/(테스트 스크린샷)
 
 ## data.json 필드
 | 필드 | 설명 |
@@ -20,7 +20,7 @@ index.html · style.css · home.css(큰 버튼 첫 화면) · app.js(로직) · 
 | parking_lot | '지금 운영 중' 계산용. hours: 요일번호(0=일…6=토) → [시작, 끝]. 없는 요일 = 미운영. alt: 운영 외 안내할 대안 |
 | parcel_info | 택배 안내의 기본값. 챗봇·택배 탭·신청 예상 요금이 이 값을 쓰고, 관리 화면에서 고친 내용이 있으면 그 값이 우선합니다. |
 | parcel_rates | 참고용 요금표. 화면은 parcel_info.rates 를 사용합니다. |
-| items[] | 메뉴/주제. id, icon, label{ko,en}, keywords[](입력 문장에 포함되면 매칭, 긴 키워드일수록 우선), answer{ko:[줄…], en:[줄…]}, buttons[](다른 item id 또는 특수값 `timeline`, `map`), quick(true면 하단 빠른 메뉴에 표시) |
+| items[] | 메뉴/주제. id, icon, label{ko,en}, keywords[](조사·띄어쓰기를 무시하고 동의어·가중치로 매칭), answer{ko:[줄…], en:[줄…]}, buttons[](다른 item id 또는 특수값 `timeline`, `map`, `stores`), quick(true면 하단 빠른 메뉴에 표시) |
 | timeline[] | year, text{ko,en}, source(문헌·쪽/W번호), disputed(true면 '출처 불일치·확인 필요' 표시) |
 | sources | 연표 하단 출처 설명 |
 
