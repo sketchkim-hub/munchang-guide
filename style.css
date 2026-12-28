@@ -92,10 +92,11 @@ a.btnlink{display:inline-block;text-decoration:none;font-size:18px;padding:10px 
 .appcard.mine header{display:flex}
 
 /* 점포·상품 (관리자·상인·챗봇 공통) */
-.admintabs{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
-.admintabs button{flex:1 1 30%;font-size:17px;padding:10px 6px;border-radius:12px;border:1px solid #1D4ED8;background:#fff;color:#1D4ED8;font-weight:700}
+.admintabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 10px}
+.admintabs button{position:relative;font-size:15px;padding:10px 8px;border-radius:12px;border:1px solid #1D4ED8;background:#fff;color:#1D4ED8;font-weight:700;white-space:nowrap}
+.admintabs button:has(.cnt:not(:empty)){padding-right:24px}
 .admintabs button.on{background:#1D4ED8;color:#fff}
-.admintabs .cnt:not(:empty){background:#d93025;color:#fff;border-radius:10px;padding:0 7px;font-size:14px;margin-left:2px}
+.admintabs .cnt:not(:empty){position:absolute;top:4px;right:6px;background:#d93025;color:#fff;border-radius:10px;padding:0 6px;font-size:13px;line-height:1.4;white-space:nowrap}
 button.big,.bigbtn{font-size:19px;padding:12px 14px;border-radius:12px;min-height:52px}
 button.primary.big{width:100%;margin:8px 0}
 .bigbtn{display:inline-block;border:1px solid #1D4ED8;background:#fff;color:#1D4ED8;font-weight:700;cursor:pointer;text-align:center}
@@ -135,12 +136,12 @@ body.merchant .sticky-save{position:static}
 .msg .qa{background:#EFF6FF;border-radius:10px;padding:6px 8px}
 .fb-open{border-style:dashed}
 .fb-box{margin-top:10px;padding:10px;border:1px solid #BFDBFE;border-radius:12px;background:#F8FBFF}
+.fb-box .fb-qlabel{margin:0 0 2px}
 .fb-box .fb-q{font-weight:700;margin:0 0 8px}
 .fb-box .fld{margin:6px 0}
 .fb-box .btns button.primary{min-height:48px;padding:10px 16px;font-weight:800}
 .fb-card .fb-admin-q{font-weight:700;white-space:pre-wrap}
 .fb-filters{margin:8px 0}
-.admintabs button{flex:1 1 40%}
 button:disabled,.btns button:disabled{opacity:.65;cursor:not-allowed}
 .mtabs.wrap{flex-wrap:wrap}
 .mtabs.wrap button{flex:1 1 30%;font-size:16px;padding:10px 6px}

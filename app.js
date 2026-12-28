@@ -223,14 +223,14 @@ function fallbackButtons() {
     + btn('parcel', lang == 'en' ? 'Parcel guide' : '택배 안내');
 }
 const FB = () => lang == 'en' ? {
-  open: 'Send this question to admin', send: 'Send now', cancel: 'Close',
+  open: 'Send this question to admin', send: 'Send now', cancel: 'Close', done: 'Sent', qLabel: 'Question',
   note: 'Optional note', notePh: 'Add a short note if you want',
   privacy: 'Please do not include your name, phone number, or email.',
   thanks: 'Sent to the admin. We will add it to the guide soon!',
   dup: 'This question was already sent.', wait: 'Please wait a moment and try again.',
   fail: 'Could not send right now. Please try again later.', sending: 'Sending…'
 } : {
-  open: '관리자에게 이 질문 전달하기', send: '바로 전달', cancel: '닫기',
+  open: '관리자에게 이 질문 전달하기', send: '바로 전달', cancel: '닫기', done: '전달 완료', qLabel: '전달할 질문',
   note: '한 줄 메모 (선택)', notePh: '덧붙일 말이 있으면 적어 주세요',
   privacy: '이름·전화번호·이메일은 적지 말아 주세요.',
   thanks: '관리자에게 전달했어요. 곧 안내에 반영해 둘게요!',
@@ -258,6 +258,7 @@ function fbRemember(q) {
 function feedbackBoxHTML() {
   const t = FB();
   return '<div class="fb-box" hidden>'
+    + '<p class="s fb-qlabel">' + esc(t.qLabel) + '</p>'
     + '<p class="fb-q"></p>'
     + '<label class="fld">' + esc(t.note) + '<input class="fb-note" type="text" maxlength="300" autocomplete="off" placeholder="' + esc(t.notePh) + '"></label>'
     + '<p class="s">' + esc(t.privacy) + '</p>'
@@ -269,7 +270,7 @@ function showFallback(q) {
   const question = fbQuestion(q);
   const already = question && fbSentSet().has(question);
   const sendBtn = question
-    ? '<button type="button" class="fb-open" data-fb-open' + (already ? ' disabled' : '') + '>' + esc(already ? FB().thanks : FB().open) + '</button>'
+    ? '<button type="button" class="fb-open" data-fb-open' + (already ? ' disabled' : '') + '>' + esc(already ? FB().done : FB().open) + '</button>'
     : '';
   const el = add(fmtLine(T(D.fallback)) + '<div class="btns">' + fallbackButtons() + btn('contact', T(item('contact').label)) + sendBtn + '</div>'
     + (question && !already ? feedbackBoxHTML() : ''));
@@ -328,7 +329,7 @@ async function sendChatFeedback(btn) {
     const box = msg.querySelector('.fb-box');
     if (box) box.hidden = true;
     const open = msg.querySelector('[data-fb-open]');
-    if (open) { open.disabled = true; open.textContent = t.thanks; }
+    if (open) { open.disabled = true; open.textContent = t.done; }
     say('');
     add('<p>' + esc(t.thanks) + '</p>');
   } catch (e) {
