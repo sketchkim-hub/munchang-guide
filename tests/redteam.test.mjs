@@ -130,3 +130,16 @@ test('공격: 점포 소개 폭탄 거부', () => assertFails(updateDoc(doc(as('
 test('공격: 매칭되지 않은 컬렉션 거부', () => assertFails(setDoc(doc(as('mallory'), 'secrets', 'x'), { a: 1 })));
 test('공격: 설정 목록 열거 거부', () => assertFails(getDocs(collection(guest(), 'settings'))));
 test('공격: 일반 회원 설정 쓰기 거부', () => assertFails(setDoc(doc(as('mallory'), 'settings', 'parcel'), { notice: { ko: 'x', en: '' } })));
+test('공격: chatFeedback 목록 스크래핑 거부', async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'chatFeedback', 'fbHack'), {
+      question: '비밀 질문인가요', note: '', lang: 'ko', status: 'new', source: 'chatbot_fallback', createdAt: Timestamp.now()
+    });
+  });
+  await assertFails(getDocs(collection(guest(), 'chatFeedback')));
+  await assertFails(getDocs(collection(as('mallory'), 'chatFeedback')));
+  await assertFails(getDoc(doc(as('mallory'), 'chatFeedback', 'fbHack')));
+});
+test('공격: chatFeedback에 개인정보 필드 주입 거부', () => assertFails(setDoc(doc(guest(), 'chatFeedback', 'fbPii'), {
+  question: '화장실 어디', note: '', lang: 'ko', status: 'new', source: 'chatbot_fallback', createdAt: serverTimestamp(), phone: '010-0000-0000'
+})));

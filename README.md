@@ -9,7 +9,7 @@
 - `?lang=en` 으로 영어 화면 바로 열기, `#parking` 처럼 해시로 특정 메뉴 열기(QR별 시작 화면용). 해시가 있으면 홈을 건너뛰고 해당 안내를 엽니다.
 
 ## 파일
-index.html · style.css · home.css(큰 버튼 첫 화면) · app.js(로직) · parcel.js(택배 공통) · admin.html · admin.js · firebase-config.js · firestore.rules · data.json(내용) · manifest.json · sw.js(오프라인 캐시, 캐시 이름 `munchang-v25`: 앱 파일을 고치면 번호를 올리기. data.json과 firebase-config.js는 네트워크 우선) · icons/ · shots/(테스트 스크린샷)
+index.html · style.css · home.css(큰 버튼 첫 화면) · app.js(로직) · parcel.js(택배 공통) · admin.html · admin.js · firebase-config.js · firestore.rules · data.json(내용) · manifest.json · sw.js(오프라인 캐시, 캐시 이름 `munchang-v26`: 앱 파일을 고치면 번호를 올리기. data.json과 firebase-config.js는 네트워크 우선) · icons/ · shots/(테스트 스크린샷)
 
 ## data.json 필드
 | 필드 | 설명 |
@@ -73,7 +73,8 @@ index.html · style.css · home.css(큰 버튼 첫 화면) · app.js(로직) · 
 - 신청서 개인정보는 localStorage·콘솔 로그에 남기지 않음. 예전 버전이 기기에 남긴 신청서(`munchang.parcel.apps.v1`)는 손님 화면을 열면 지움.
 
 ## 점포·상품과 상인 계정 (2026-12-10, PR 검토 중)
-- 관리자 화면(admin.html) 로그인 후 탭: 📦 택배 / 🏪 점포·상품 / 🙋 상인 승인.
+- 관리자 화면(admin.html) 로그인 후 탭: 📦 택배 / 🏪 점포·상품 / 🙋 상인 승인 / 💬 고객 질문·피드백.
+- 챗봇이 바로 답하지 못한 질문에는 「관리자에게 이 질문 전달하기」가 붙습니다. 이름·전화·이메일 없이 질문과 선택 메모만 `chatFeedback`에 저장하고, 목록은 관리자만 봅니다. 이 기능을 쓰려면 `firestore.rules`를 다시 게시해야 합니다.
   - 점포: 이름·업종·위치·영업시간·가게 전화(공개, 선택)·소개, **점포 동의**와 **챗봇 공개** 스위치(동의 없이는 공개 불가).
   - CSV 일괄 등록: 계정ID·점포명·업종(또는 명부 CSV)을 올리면 새 점포를 `consent:false, published:false`로 만듦. 이미 있는 점포는 이름·업종만 고침.
   - 1회용 초대코드: 점포별·선택·전체 발급. Firestore에는 SHA-256 해시(`inviteCodeHash`)·만료(`inviteExpiresAt`)·사용 여부(`inviteUsed`)만 저장. 원문은 발급 직후 인쇄 카드에만 표시.

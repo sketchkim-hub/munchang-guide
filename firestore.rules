@@ -11,6 +11,7 @@ rules_version = '2';
 // storeInvites/{storeId}: 초대 메타. 관리자만.
 // inviteCodes/{sha256}: 해시 키 get만. 목록 불가. 사용·만료 후 재사용 불가.
 // stores/{storeId}: 공개는 published+consent. 하위 products/photos/audio/private.
+// chatFeedback/{id}: 챗봇 미답변 질문. 누구나 create(스키마 검증). 읽기·수정·삭제는 관리자만.
 //
 // 관리자: 하드코딩 UID 또는 admins/{uid}. 이메일이 있으면 email_verified 필수.
 // 기존 UID 부트스트랩은 유지하고, 미검증 이메일로 admins 문서를 가로채는 경로를 막음.
@@ -482,6 +483,34 @@ service cloud.firestore {
         allow create, update: if canEditStore(storeId) && exists(storeDoc(storeId)) && validAudio();
         allow delete: if canEditStore(storeId);
       }
+    }
+
+    match /chatFeedback/{id} {
+      function validChatFeedbackCreate() {
+        return d().keys().hasOnly(['question', 'note', 'lang', 'status', 'source', 'createdAt'])
+          && d().keys().hasAll(['question', 'note', 'lang', 'status', 'source', 'createdAt'])
+          && d().question is string && d().question.size() >= 2 && d().question.size() <= 300
+          && d().note is string && d().note.size() <= 300
+          && d().lang is string && d().lang in ['ko', 'en']
+          && d().status == 'new' && d().status is string
+          && d().source == 'chatbot_fallback' && d().source is string
+          && d().createdAt == request.time && d().createdAt is timestamp;
+      }
+      function validChatFeedbackUpdate() {
+        return d().keys().hasOnly(['question', 'note', 'lang', 'status', 'source', 'createdAt', 'adminNote'])
+          && d().keys().hasAll(['question', 'note', 'lang', 'status', 'source', 'createdAt'])
+          && changed().hasOnly(['status', 'adminNote'])
+          && d().question == resource.data.question
+          && d().note == resource.data.note
+          && d().lang == resource.data.lang
+          && d().source == resource.data.source
+          && d().createdAt == resource.data.createdAt
+          && d().status is string && d().status in ['new', 'reviewed', 'added']
+          && (!('adminNote' in d()) || (d().adminNote is string && d().adminNote.size() <= 500));
+      }
+      allow create: if validChatFeedbackCreate();
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() && validChatFeedbackUpdate();
     }
 
     match /{document=**} {

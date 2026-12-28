@@ -133,6 +133,15 @@ body.merchant .sticky-save{position:static}
 .msg .prod:first-child{border-top:0;margin-top:0;padding-top:0}
 .msg img.prodimg{display:block;max-width:100%;max-height:240px;border-radius:12px;margin:0 0 6px}
 .msg .qa{background:#EFF6FF;border-radius:10px;padding:6px 8px}
+.fb-open{border-style:dashed}
+.fb-box{margin-top:10px;padding:10px;border:1px solid #BFDBFE;border-radius:12px;background:#F8FBFF}
+.fb-box .fb-q{font-weight:700;margin:0 0 8px}
+.fb-box .fld{margin:6px 0}
+.fb-box .btns button.primary{min-height:48px;padding:10px 16px;font-weight:800}
+.fb-card .fb-admin-q{font-weight:700;white-space:pre-wrap}
+.fb-filters{margin:8px 0}
+.admintabs button{flex:1 1 40%}
+button:disabled,.btns button:disabled{opacity:.65;cursor:not-allowed}
 .mtabs.wrap{flex-wrap:wrap}
 .mtabs.wrap button{flex:1 1 30%;font-size:16px;padding:10px 6px}
 .countdown{font-size:28px;font-weight:900;color:#1D4ED8;text-align:center;margin:8px 0}
@@ -145,7 +154,7 @@ body.merchant .sticky-save{position:static}
 .invite-qr{display:flex;justify-content:center;margin:8px 0}
 .invite-qr svg{width:180px;height:180px}
 @media print{
-  header,footer,.noprint,.langs,.admintabs,[data-apane="parcel"],[data-apane="merchants"]{display:none!important}
+  header,footer,.noprint,.langs,.admintabs,[data-apane="parcel"],[data-apane="merchants"],[data-apane="feedback"]{display:none!important}
   body{max-width:none;background:#fff}
   #admin{overflow:visible}
   .invite-card{break-inside:avoid}
