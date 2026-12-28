@@ -22,7 +22,7 @@ function parkingNow() {
 function fmtLine(s) {
   s = s.replace('{{next_departure}}', MParcel.nextDepartureLine(P, lang, seoulNow())).replace('{{parking_now}}', parkingNow());
   let h = esc(s);
-  h = h.replace(/(\+82-42-272-8903|042-272-8903)/g, '<a class="tel" href="tel:+82422728903">$1</a>').replace(/(\+82-2-1330|\b1330\b)/, '<a class="tel" href="tel:1330">$1</a>');
+  h = h.replace(/(\+82-42-272-8903|042-272-8903)/g, '<a class="tel" href="tel:+82422728903">$1</a>').replace(/(010-4231-0633)/g, '<a class="tel" href="tel:010-4231-0633">$1</a>').replace(/(\+82-2-1330|\b1330\b)/, '<a class="tel" href="tel:1330">$1</a>');
   h = h.replace(/(준비 중|coming soon|확인 필요|to be confirmed|관리자 입력 필요|Admin input needed)/gi, '<span class="pending">$1</span>');
   return '<p>' + h + '</p>';
 }
@@ -403,8 +403,8 @@ function fallbackNotices() {
     summary: en ? 'Drop-off closes at the time below.' : '시외 택배는 아래 시각에 접수가 마감됩니다.',
     facts: [
       { k: en ? 'Cut-off' : '마감', v: cut, em: true },
-      { k: en ? 'Fee basis' : '요금', v: en ? 'Items packed in a box. Over 15 kg: ask us.' : '박스(상자) 포장 기준. 15kg 초과는 상인회 문의' },
-      { k: en ? 'Phone' : '문의', v: en ? '+82-42-272-8903' : '042-272-8903', em: true, tel: true }
+      { k: en ? 'Fee basis' : '요금', v: en ? 'Items packed in a box. Over 15 kg: ask the parcel desk.' : '박스(상자) 포장 기준. 15kg 초과는 택배 접수 문의' },
+      { k: en ? 'Parcel desk' : '택배 문의', v: '010-4231-0633', em: true, tel: true }
     ],
     date: '',
     badge: en ? 'Parcel' : '택배',
@@ -472,7 +472,10 @@ function renderNotices() {
 function factValueHTML(f) {
   const text = f.em ? '<b>' + esc(f.v) + '</b>' : esc(f.v);
   if (!f.tel) return text;
-  const href = String(f.v).indexOf('+82') === 0 ? 'tel:+82422728903' : 'tel:+82422728903';
+  const raw = String(f.v || '');
+  let href = 'tel:' + raw.replace(/[^\d+]/g, '');
+  if (raw.indexOf('042-272-8903') >= 0 || raw.indexOf('+82-42-272-8903') >= 0) href = 'tel:+82422728903';
+  else if (raw.indexOf('010-4231-0633') >= 0) href = 'tel:010-4231-0633';
   return '<a class="tel" href="' + href + '">' + text + '</a>';
 }
 function noticeIsLong(n) {
